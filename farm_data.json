@@ -5716,6 +5716,24 @@
       "payment": "نقد",
       "cashId": "mx8j5ug6k30",
       "img": ""
+    },
+    {
+      "id": "mx8j8d9y10n",
+      "invNum": "INV-276",
+      "date": "2026-11-29",
+      "client": "نقدا",
+      "client2": "",
+      "invItemId": "",
+      "product": "متنوع",
+      "category": "",
+      "qty": 1,
+      "price": 15,
+      "discount": 0,
+      "total": 15,
+      "location": "محل",
+      "payment": "نقد",
+      "cashId": "mx8j8d9y1v4",
+      "img": ""
     }
   ],
   "EXP": [
@@ -13823,6 +13841,19 @@
       "month": "نوفمبر ٢٠٢٦",
       "notes": "مبيعة: متنوع - نقدا",
       "autoFrom": "sale"
+    },
+    {
+      "id": "mx8j8d9y1v4",
+      "date": "2026-11-29",
+      "type": "وارد",
+      "amount": 15,
+      "paid": 15,
+      "remaining": 0,
+      "payment": "نقد",
+      "ref": "INV-276",
+      "month": "نوفمبر ٢٠٢٦",
+      "notes": "مبيعة: متنوع - نقدا",
+      "autoFrom": "sale"
     }
   ],
   "CUST": [],
@@ -14136,5 +14167,5 @@
     "ftm8Sync": true,
     "cloudBinId": "https://api.jsonbin.io/v3/b/6a0c5f4b6877513b27993aed"
   },
-  "date": "2026-12-04T05:15:45.469Z"
+  "date": "2026-12-04T05:17:42.031Z"
 }

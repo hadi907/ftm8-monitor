@@ -79,8 +79,51 @@ jobs:
               for k, v in data.items():
                   output[KEY_MAP.get(k, k)] = v
 
+              # ── 2026-12-07: دمج بدل الاستبدال ──
+              # JSONBin يحمل نسخة مختصرة (آخر 50 مبيعة فقط بسبب حد 100KB، وبدون CASH/WASTE/SETTINGS)
+              # بينما التطبيق يرفع النسخة الكاملة مباشرة لـ farm_data.json.
+              # الاستبدال كان يحذف المبيعات القديمة (ومنها المعلقة) من farm_data.json → تقارير الإيميل ناقصة.
+              # الآن: نبدأ من الملف الكامل الموجود، ونحدّث/نضيف منه ما جاء من JSONBin فقط.
+              existing = {}
+              try:
+                  with open('farm_data.json', encoding='utf-8') as f:
+                      existing = json.load(f)
+              except Exception as e:
+                  print(f"⚠️ تعذّر قراءة farm_data.json الحالي: {e}")
+              if not isinstance(existing, dict):
+                  existing = {}
+
+              merged = dict(existing)
+              for k, v in output.items():
+                  old_v = existing.get(k)
+                  if k == 'SALES' and isinstance(v, list) and isinstance(old_v, list):
+                      by_id = {}
+                      order = []
+                      for s in old_v:
+                          sid = s.get('id') if isinstance(s, dict) else None
+                          if sid is None:
+                              continue
+                          if sid not in by_id:
+                              order.append(sid)
+                          by_id[sid] = s
+                      added = 0
+                      for s in v:
+                          sid = s.get('id') if isinstance(s, dict) else None
+                          if sid is None:
+                              continue
+                          if sid not in by_id:
+                              order.append(sid)
+                              added += 1
+                          by_id[sid] = s
+                      no_id = [s for s in old_v if not (isinstance(s, dict) and s.get('id') is not None)]
+                      merged[k] = [by_id[i] for i in order] + no_id
+                      print(f"🔀 SALES: الموجود {len(old_v)} + JSONBin {len(v)} → {len(merged[k])} (جديد {added})")
+                  else:
+                      merged[k] = v
+              output = merged
+
               sales = output.get('SALES', [])
-              print(f"✅ تم جلب {len(sales)} مبيعة")
+              print(f"✅ farm_data.json يحتوي {len(sales)} مبيعة — المعلق: {sum(1 for s in sales if isinstance(s, dict) and s.get('payment') == 'معلق')}")
 
               with open('farm_data.json', 'w', encoding='utf-8') as f:
                   json.dump(output, f, ensure_ascii=False, indent=2)

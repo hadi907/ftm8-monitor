@@ -6696,7 +6696,7 @@
       "id": "mxgixdhjfwc",
       "invNum": "INV-298",
       "date": "2026-12-09",
-      "client": "",
+      "client": "نقدا",
       "client2": "",
       "invItemId": "mxgirz8pdm6",
       "product": "متنوع",
@@ -6707,12 +6707,8 @@
       "total": 38,
       "location": "محل",
       "payment": "نقد",
-      "cashId": "mxgixdhjjit",
-      "img": null,
-      "notes": "من الكاشير #298 — البائع: المدير",
-      "posId": "dBnYVi25cFMgihoYMpsE",
-      "posNo": 298,
-      "posBatch": "pl1796844426451"
+      "cashId": "mxgk2s7dnwt",
+      "img": ""
     },
     {
       "id": "mxgixdlsy8q",
@@ -9405,12 +9401,11 @@
       "payment": "نقد",
       "vendor": "",
       "invRef": "",
-      "month": "",
+      "month": "ديسمبر 2026",
       "notes": "قلاصات حجم ٢٤: 80.000",
-      "cashId": "mxgjtohd2h8",
-      "img": null,
-      "posId": "mxgir4i675iwy",
-      "posBatch": "pl1796846183472"
+      "cashId": "mxgjwagriz0",
+      "img": "",
+      "maClass": "نقدا"
     },
     {
       "id": "mxgjtp81dex",
@@ -9426,12 +9421,11 @@
       "payment": "نقد",
       "vendor": "",
       "invRef": "",
-      "month": "",
+      "month": "ديسمبر 2026",
       "notes": "سلعة: 31.000",
-      "cashId": "mxgjtp819vg",
-      "img": null,
-      "posId": "mxgirnnh0pwgc",
-      "posBatch": "pl1796846183472"
+      "cashId": "mxgjwhkmreh",
+      "img": "",
+      "maClass": "نقدا"
     },
     {
       "id": "mxgjtpzmg1a",
@@ -9447,12 +9441,11 @@
       "payment": "نقد",
       "vendor": "",
       "invRef": "",
-      "month": "",
+      "month": "ديسمبر 2026",
       "notes": "سلعة: 34.000",
-      "cashId": "mxgjtpzmp46",
-      "img": null,
-      "posId": "mxgiryezzq7v8",
-      "posBatch": "pl1796846183472"
+      "cashId": "mxgjwoefnsc",
+      "img": "",
+      "maClass": "نقدا"
     },
     {
       "id": "mxgjtqrflab",
@@ -9468,12 +9461,11 @@
       "payment": "نقد",
       "vendor": "",
       "invRef": "",
-      "month": "",
+      "month": "ديسمبر 2026",
       "notes": "سلعة: 30.000",
-      "cashId": "mxgjtqrf7rl",
-      "img": null,
-      "posId": "mxgis7v8gd6ql",
-      "posBatch": "pl1796846183472"
+      "cashId": "mxgjwyof3o0",
+      "img": "",
+      "maClass": "نقدا"
     },
     {
       "id": "mxgjtrjgkmj",
@@ -9489,12 +9481,11 @@
       "payment": "نقد",
       "vendor": "",
       "invRef": "",
-      "month": "",
+      "month": "ديسمبر 2026",
       "notes": "حجم ١٤: 46.000",
-      "cashId": "mxgjtrjg505",
-      "img": null,
-      "posId": "mxgisuqumwzuz",
-      "posBatch": "pl1796846183472"
+      "cashId": "mxgjx6d9jx9",
+      "img": "",
+      "maClass": "نقدا"
     }
   ],
   "CASH": [
@@ -15317,20 +15308,6 @@
       "posBatch": "pl1796844426451"
     },
     {
-      "id": "mxgixdhjjit",
-      "date": "2026-12-09",
-      "type": "وارد",
-      "amount": 38,
-      "paid": 38,
-      "remaining": 0,
-      "payment": "نقد",
-      "ref": "INV-298",
-      "month": "ديسمبر ٢٠٢٦",
-      "notes": "مبيعة (كاشير): متنوع",
-      "autoFrom": "sale",
-      "posBatch": "pl1796844426451"
-    },
-    {
       "id": "mxgixdls1pf",
       "date": "2026-12-09",
       "type": "وارد",
@@ -15411,7 +15388,7 @@
       "autoFrom": "sale"
     },
     {
-      "id": "mxgjtohd2h8",
+      "id": "mxgjwagriz0",
       "date": "2026-12-09",
       "type": "صادر",
       "amount": 80,
@@ -15419,13 +15396,12 @@
       "remaining": 0,
       "payment": "نقد",
       "ref": "—",
-      "month": "ديسمبر ٢٠٢٦",
+      "month": "ديسمبر 2026",
       "notes": "مصروف: أخرى - كاشير — قلاصات حجم ٢٤ — المدير",
-      "autoFrom": "expense",
-      "posBatch": "pl1796846183472"
+      "autoFrom": "expense"
     },
     {
-      "id": "mxgjtp819vg",
+      "id": "mxgjwhkmreh",
       "date": "2026-12-09",
       "type": "صادر",
       "amount": 31,
@@ -15433,13 +15409,12 @@
       "remaining": 0,
       "payment": "نقد",
       "ref": "—",
-      "month": "ديسمبر ٢٠٢٦",
+      "month": "ديسمبر 2026",
       "notes": "مصروف: أخرى - كاشير — مصروف — المدير",
-      "autoFrom": "expense",
-      "posBatch": "pl1796846183472"
+      "autoFrom": "expense"
     },
     {
-      "id": "mxgjtpzmp46",
+      "id": "mxgjwoefnsc",
       "date": "2026-12-09",
       "type": "صادر",
       "amount": 34,
@@ -15447,13 +15422,12 @@
       "remaining": 0,
       "payment": "نقد",
       "ref": "—",
-      "month": "ديسمبر ٢٠٢٦",
+      "month": "ديسمبر 2026",
       "notes": "مصروف: أخرى - كاشير — مصروف — المدير",
-      "autoFrom": "expense",
-      "posBatch": "pl1796846183472"
+      "autoFrom": "expense"
     },
     {
-      "id": "mxgjtqrf7rl",
+      "id": "mxgjwyof3o0",
       "date": "2026-12-09",
       "type": "صادر",
       "amount": 30,
@@ -15461,13 +15435,12 @@
       "remaining": 0,
       "payment": "نقد",
       "ref": "—",
-      "month": "ديسمبر ٢٠٢٦",
+      "month": "ديسمبر 2026",
       "notes": "مصروف: أخرى - كاشير — مصروف — المدير",
-      "autoFrom": "expense",
-      "posBatch": "pl1796846183472"
+      "autoFrom": "expense"
     },
     {
-      "id": "mxgjtrjg505",
+      "id": "mxgjx6d9jx9",
       "date": "2026-12-09",
       "type": "صادر",
       "amount": 46,
@@ -15475,10 +15448,22 @@
       "remaining": 0,
       "payment": "نقد",
       "ref": "—",
-      "month": "ديسمبر ٢٠٢٦",
+      "month": "ديسمبر 2026",
       "notes": "مصروف: أخرى - كاشير — حجم ١٤ — المدير",
-      "autoFrom": "expense",
-      "posBatch": "pl1796846183472"
+      "autoFrom": "expense"
+    },
+    {
+      "id": "mxgk2s7dnwt",
+      "date": "2026-12-09",
+      "type": "وارد",
+      "amount": 38,
+      "paid": 38,
+      "remaining": 0,
+      "payment": "نقد",
+      "ref": "INV-298",
+      "month": "ديسمبر ٢٠٢٦",
+      "notes": "مبيعة: متنوع - نقدا",
+      "autoFrom": "sale"
     }
   ],
   "CUST": [],
@@ -15792,5 +15777,5 @@
     "ftm8Sync": true,
     "cloudBinId": "https://api.jsonbin.io/v3/b/6a0c5f4b6877513b27993aed"
   },
-  "date": "2026-12-09T19:57:17.427Z"
+  "date": "2026-12-09T20:03:30.539Z"
 }

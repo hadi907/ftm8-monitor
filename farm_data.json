@@ -6560,7 +6560,7 @@
       "id": "mxgixcpt28r",
       "invNum": "INV-292",
       "date": "2026-12-05",
-      "client": "",
+      "client": "ومض",
       "client2": "",
       "invItemId": "mxgirz8pdm6",
       "product": "متنوع",
@@ -6571,7 +6571,7 @@
       "total": 19.25,
       "location": "محل",
       "payment": "ومض",
-      "cashId": "mxgjr8ddd3m",
+      "cashId": "mxgkhxvzjeb",
       "img": ""
     },
     {
@@ -15174,19 +15174,6 @@
       "posBatch": "pl1796844426451"
     },
     {
-      "id": "mxgjr8ddd3m",
-      "date": "2026-12-05",
-      "type": "وارد",
-      "amount": 19.25,
-      "paid": 19.25,
-      "remaining": 0,
-      "payment": "ومض",
-      "ref": "INV-292",
-      "month": "ديسمبر ٢٠٢٦",
-      "notes": "مبيعة: متنوع",
-      "autoFrom": "sale"
-    },
-    {
       "id": "mxgjwagriz0",
       "date": "2026-12-09",
       "type": "صادر",
@@ -15418,6 +15405,19 @@
       "ref": "INV-289",
       "month": "ديسمبر ٢٠٢٦",
       "notes": "مبيعة: متنوع - نقدا",
+      "autoFrom": "sale"
+    },
+    {
+      "id": "mxgkhxvzjeb",
+      "date": "2026-12-05",
+      "type": "وارد",
+      "amount": 19.25,
+      "paid": 19.25,
+      "remaining": 0,
+      "payment": "ومض",
+      "ref": "INV-292",
+      "month": "ديسمبر ٢٠٢٦",
+      "notes": "مبيعة: متنوع - ومض",
       "autoFrom": "sale"
     }
   ],
@@ -15732,5 +15732,5 @@
     "ftm8Sync": true,
     "cloudBinId": "https://api.jsonbin.io/v3/b/6a0c5f4b6877513b27993aed"
   },
-  "date": "2026-12-09T20:15:05.173Z"
+  "date": "2026-12-09T20:15:17.733Z"
 }

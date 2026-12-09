@@ -6670,7 +6670,7 @@
       "id": "mxgixdd3r8p",
       "invNum": "INV-297",
       "date": "2026-12-08",
-      "client": "",
+      "client": "نقدا",
       "client2": "",
       "invItemId": "mxgirz8pdm6",
       "product": "متنوع",
@@ -6681,12 +6681,8 @@
       "total": 40,
       "location": "محل",
       "payment": "نقد",
-      "cashId": "mxgixdd3e0d",
-      "img": null,
-      "notes": "من الكاشير #297 — البائع: المدير",
-      "posId": "eYHFeVzvsJxuiJ4zp883",
-      "posNo": 297,
-      "posBatch": "pl1796844426451"
+      "cashId": "mxgk4j9i4h5",
+      "img": ""
     },
     {
       "id": "mxgixdhjfwc",
@@ -15268,20 +15264,6 @@
       "posBatch": "pl1796844426451"
     },
     {
-      "id": "mxgixdd3e0d",
-      "date": "2026-12-08",
-      "type": "وارد",
-      "amount": 40,
-      "paid": 40,
-      "remaining": 0,
-      "payment": "نقد",
-      "ref": "INV-297",
-      "month": "ديسمبر ٢٠٢٦",
-      "notes": "مبيعة (كاشير): متنوع",
-      "autoFrom": "sale",
-      "posBatch": "pl1796844426451"
-    },
-    {
       "id": "mxgjqhz2b2r",
       "date": "2026-12-07",
       "type": "وارد",
@@ -15446,6 +15428,19 @@
       "remaining": 0,
       "payment": "نقد",
       "ref": "INV-296",
+      "month": "ديسمبر ٢٠٢٦",
+      "notes": "مبيعة: متنوع - نقدا",
+      "autoFrom": "sale"
+    },
+    {
+      "id": "mxgk4j9i4h5",
+      "date": "2026-12-08",
+      "type": "وارد",
+      "amount": 40,
+      "paid": 40,
+      "remaining": 0,
+      "payment": "نقد",
+      "ref": "INV-297",
       "month": "ديسمبر ٢٠٢٦",
       "notes": "مبيعة: متنوع - نقدا",
       "autoFrom": "sale"
@@ -15762,5 +15757,5 @@
     "ftm8Sync": true,
     "cloudBinId": "https://api.jsonbin.io/v3/b/6a0c5f4b6877513b27993aed"
   },
-  "date": "2026-12-09T20:04:43.094Z"
+  "date": "2026-12-09T20:04:52.237Z"
 }

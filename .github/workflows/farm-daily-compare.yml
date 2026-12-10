@@ -37,6 +37,7 @@ jobs:
           EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
           EMAIL_TO:   hadi@ftm8.com
           GH_TOKEN:   ${{ secrets.GH_TOKEN }}
+          FARM_LINK_KEY: ${{ secrets.FARM_LINK_KEY }}
         run: python farm_compare.py
 
 

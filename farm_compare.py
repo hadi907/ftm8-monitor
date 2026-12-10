@@ -53,6 +53,8 @@ EMAIL_FROM = os.environ.get('EMAIL_FROM', '')
 EMAIL_PASS = os.environ.get('EMAIL_PASS', '')
 EMAIL_TO   = os.environ.get('EMAIL_TO', 'hadi@ftm8.com')
 GH_TOKEN   = os.environ.get('GH_TOKEN', '')
+POS_URL    = os.environ.get('POS_URL', 'https://ftm8-pos.vercel.app/api/farm')
+FARM_LINK_KEY = os.environ.get('FARM_LINK_KEY', '')   # سر في GitHub ← Settings ← Secrets (نفس مفتاح ربط المزرعة)
 TODAY      = datetime.date.today().isoformat()
 CURRENT_MONTH = TODAY[:7]  # 'YYYY-MM' — تقرير المقارنة يقتصر على الشهر الحالي فقط
 AR_MONTH_NAMES = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']
@@ -89,6 +91,75 @@ def load_app():
                 time.sleep(5 * attempt)
     print(f"❌ فشل جلب farm_data.json بعد 3 محاولات: {last_err} — سيتم إيقاف التقرير لتفادي نتائج غير دقيقة")
     return None
+
+def load_pos():
+    """يرجّع بيانات الكاشير أو None (بدون مفتاح أو تعذّر الاتصال ← التقرير يعمل بدون عمود الكاشير)."""
+    local = os.environ.get('POS_DATA_FILE', '')
+    if local:  # للاختبار المحلي فقط
+        return json.load(open(local, encoding='utf-8'))['data']
+    if not FARM_LINK_KEY:
+        print("ℹ️ لا يوجد FARM_LINK_KEY — التقرير بدون عمود الكاشير"); return None
+    for attempt in range(1, 4):
+        try:
+            res = requests.post(POS_URL, json={'action': 'recon'},
+                                headers={'x-farm-key': FARM_LINK_KEY, 'content-type': 'application/json'}, timeout=25)
+            j = res.json()
+            if j.get('ok'):
+                d = j['data']; print(f"✅ الكاشير — {len(d['sales'])} فاتورة، {len(d['expenses'])} مصروف"); return d
+            print(f"⚠️ الكاشير رفض: {j.get('why')}")
+        except Exception as e:
+            print(f"⚠️ محاولة {attempt}/3 للكاشير فشلت: {e}")
+        time.sleep(4 * attempt)
+    return None
+
+def pos_month(d, month):
+    """فواتير ومصروفات الكاشير للشهر (غير الملغاة وغير المحذوفة)."""
+    if d is None: return None
+    live = lambda x: not x.get('void') and not x.get('purge')
+    S = [s for s in d['sales'] if live(s) and (s.get('day') or '')[:7] == month]
+    E = [e for e in d['expenses'] if live(e) and (e.get('date') or '')[:7] == month]
+    cash = lambda p: p in ('نقداً', 'نقدا', 'نقد', '')
+    by_ref = {}
+    for s in S: by_ref[norm_ref(f"INV-{s['no']}")] = s
+    return {'sales': S, 'exps': E, 'by_ref': by_ref,
+            'total': round(sum(s['total'] for s in S), 3),
+            'cash': round(sum(s['total'] for s in S if cash(s.get('pay'))), 3),
+            'knet': round(sum(s['total'] for s in S if not cash(s.get('pay'))), 3),
+            'exp_total': round(sum(e['amount'] for e in E), 3),
+            'exp_cash': round(sum(e['amount'] for e in E if cash(e.get('pay'))), 3),
+            'count': len(S), 'exp_count': len(E),
+            'pending': d.get('pendingSales', 0) + d.get('pendingExpenses', 0), 'counter': d.get('counter')}
+
+def compare_pos(app_sales, app_exp, P):
+    """الكاشير مقابل التطبيق: الفاتورة بالرقم، والمصروف بالتاريخ + المبلغ (+ وصف «كاشير — …»)."""
+    out = []
+    app_by_ref = {}
+    for s in app_sales:
+        ref = norm_ref(s.get('invNum') or '')
+        if ref: app_by_ref.setdefault(ref, []).append(s)
+    for ref, s in P['by_ref'].items():
+        rows = app_by_ref.get(ref, [])
+        a = round(sum(float(x.get('total') or 0) for x in rows), 3)
+        if not rows:
+            out.append({'kind': 'بيع', 'date': s['day'], 'ref': ref, 'desc': 'غير موجودة في التطبيق', 'app': 0, 'pos': s['total']})
+        elif abs(a - s['total']) > 0.005:
+            out.append({'kind': 'بيع', 'date': s['day'], 'ref': ref, 'desc': 'المبلغ مختلف', 'app': a, 'pos': s['total']})
+    for ref, rows in app_by_ref.items():
+        if ref not in P['by_ref'] and any(str(x.get('notes') or '').startswith('من الكاشير') or x.get('posId') for x in rows):
+            out.append({'kind': 'بيع', 'date': rows[0].get('date', ''), 'ref': ref, 'desc': 'من الكاشير لكنها ليست في الكاشير', 'app': round(sum(float(x.get('total') or 0) for x in rows), 3), 'pos': 0})
+    used = set()
+    A = [(i, e) for i, e in enumerate(app_exp) if str(e.get('desc') or '').startswith('كاشير')]
+    for e in P['exps']:
+        amt = round(float(e['amount']), 3)
+        hit = next((i for i, a in A if i not in used and (a.get('date') or '')[:10] == e['date']
+                    and abs(float(a.get('amount') or 0) - amt) < 0.005), None)
+        if hit is None:
+            out.append({'kind': 'مصروف', 'date': e['date'], 'ref': '', 'desc': (e.get('desc') or 'مصروف') + ' — غير موجود في التطبيق', 'app': 0, 'pos': amt})
+        else: used.add(hit)
+    for i, a in A:
+        if i not in used:
+            out.append({'kind': 'مصروف', 'date': (a.get('date') or '')[:10], 'ref': '', 'desc': (a.get('desc') or '') + ' — ليس في الكاشير', 'app': round(float(a.get('amount') or 0), 3), 'pos': 0})
+    return sorted(out, key=lambda d: d['date'], reverse=True)
 
 def _num(v):
     try:
@@ -297,18 +368,49 @@ def build_html(r):
         tc = {'في التطبيق فقط':'#e65100','في XLSX فقط':'#1565c0','فارق في القيمة':'#6a1b9a'}.get(t,'#555')
         return f'<span style="background:{tc}22;color:{tc};padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700">{t}</span>'
 
-    def sum_row(label, a, x, d):
+    P = r.get('pos')
+    def dcell(d):
         ok = abs(d) < 0.005
-        col = '#1b5e20' if ok else '#c62828'
-        mark = '✅' if ok else '❌'
+        return f'<td style="{TDN};font-weight:900;color:{"#1b5e20" if ok else "#c62828"}">{d:+.3f} {"✅" if ok else "❌"}</td>'
+    def sum_row(label, a, x, d, p=None):
+        pc = (f'<td style="{TDN}">{p:.3f}</td>' + dcell(round(a - p, 3))) if P is not None else ''
         return (f'<tr><td style="{TD};font-weight:900">{label}</td>'
-                f'<td style="{TDN}">{a:.3f}</td><td style="{TDN}">{x:.3f}</td>'
-                f'<td style="{TDN};font-weight:900;color:{col}">{d:+.3f} {mark}</td></tr>')
+                f'<td style="{TDN}">{a:.3f}</td><td style="{TDN}">{x:.3f}</td>' + dcell(d) + pc + '</tr>')
 
-    summary = (sum_row('💰 المبيعات', r['app_total'], r['xlsx_credit_in_range'], r['diff_total']) +
-               sum_row('🧾 المصروفات', e['app_total'], e['xlsx_total'], e['diff_total']) +
-               sum_row('📊 الصافي (مبيعات − مصروفات)', net_app, net_xlsx, net_diff))
+    net_pos = round(P['total'] - P['exp_total'], 3) if P is not None else None
+    summary = (sum_row('💰 المبيعات', r['app_total'], r['xlsx_credit_in_range'], r['diff_total'], P and P['total']) +
+               sum_row('🧾 المصروفات', e['app_total'], e['xlsx_total'], e['diff_total'], P and P['exp_total']) +
+               sum_row('📊 الصافي (مبيعات − مصروفات)', net_app, net_xlsx, net_diff, net_pos))
+    pd_ = r.get('pos_diffs') or []
+    n_issues += len(pd_)
+    dc     = '#c62828' if n_issues else '#1b5e20'
+    icon   = '⚠️' if n_issues else '✅'
+    status = f"{n_issues} فارق بحاجة مراجعة" if n_issues else "كل البيانات متطابقة"
+    pos_hdr = ('<th style="text-align:center">🧾 الكاشير</th><th style="text-align:center">التطبيق − الكاشير</th>') if P is not None else ''
+    if P is None:
+        pos_card = ('<div class="card"><h2>🧾 الكاشير</h2><p style="color:#999;font-size:13px">تعذّر جلب بيانات الكاشير '
+                    '(مفتاح الربط غير موجود أو السيرفر لا يرد) — المقارنة مع الكاشير غير مشمولة.</p></div>')
+    else:
+        if pd_:
+            p_rows = ''.join(
+                f'<tr><td style="{TD}">{d["date"]}</td><td style="{TD}">{d["kind"]}</td>'
+                f'<td style="{TD};color:#1565c0;font-weight:700">{d["ref"]}</td><td style="{TD}">{d["desc"][:50]}</td>'
+                f'<td style="{TDN}">{d["app"]:.3f}</td><td style="{TDN}">{d["pos"]:.3f}</td>'
+                f'<td style="{TDN};font-weight:900;color:#c62828">{d["app"]-d["pos"]:+.3f}</td></tr>' for d in pd_)
+        else:
+            p_rows = '<tr><td colspan="7" style="padding:16px;text-align:center;color:#1b5e20">✅ التطبيق والكاشير متطابقان</td></tr>'
+        pend = (f' — ⏳ {P["pending"]} بانتظار وصولها للمزرعة' if P['pending'] else '')
+        pos_card = (f'<div class="card"><h2>🧾 الكاشير مقابل التطبيق</h2>'
+                    f'<p style="font-size:12px;color:#555;margin-bottom:8px">الكاشير ({MONTH_LABEL}): {P["count"]} فاتورة = {P["total"]:.3f} '
+                    f'(نقداً {P["cash"]:.3f} · كي نت/ومض {P["knet"]:.3f}) — {P["exp_count"]} مصروف = {P["exp_total"]:.3f} '
+                    f'(نقداً {P["exp_cash"]:.3f}) — عدّاد الفواتير {P["counter"]}{pend}. الملغاة لا تُحسب.</p>'
+                    '<table><thead><tr><th>التاريخ</th><th>النوع</th><th>الفاتورة</th><th>البيان</th><th style="text-align:center">التطبيق</th>'
+                    f'<th style="text-align:center">🧾 الكاشير</th><th style="text-align:center">الفارق</th></tr></thead><tbody>{p_rows}</tbody></table></div>')
 
+    def pos_val(ref):
+        if P is None: return ''
+        s = P['by_ref'].get(norm_ref(ref))
+        return f'<td style="{TDN};color:#1565c0">{s["total"]:.3f}</td>' if s else f'<td style="{TDN};color:#999">—</td>'
     # جدول فوارق المبيعات
     if r['diffs']:
         s_rows = ''.join(
@@ -317,9 +419,9 @@ def build_html(r):
             f'<td style="{TD}">{d["desc"][:35]}</td>'
             f'<td style="{TD};text-align:center">{badge(d["type"])}</td>'
             f'<td style="{TDN}">{d["app_val"]:.3f}</td><td style="{TDN}">{d["xlsx_val"]:.3f}</td>'
-            f'<td style="{TDN};font-weight:900;color:#c62828">{d["diff"]:+.3f}</td></tr>' for d in r['diffs'])
+            f'<td style="{TDN};font-weight:900;color:#c62828">{d["diff"]:+.3f}</td>' + pos_val(d['ref']) + '</tr>' for d in r['diffs'])
     else:
-        s_rows = '<tr><td colspan="7" style="padding:16px;text-align:center;color:#1b5e20">✅ المبيعات متطابقة</td></tr>'
+        s_rows = '<tr><td colspan="8" style="padding:16px;text-align:center;color:#1b5e20">✅ المبيعات متطابقة</td></tr>'
 
     # جدول فوارق المصروفات
     if e['diffs']:
@@ -355,14 +457,15 @@ def build_html(r):
 <div><h1 style="font-size:18px;color:#1b5e20;font-weight:900">🌿 مزرعة هادي اسحاق</h1><p style="color:#555;font-size:13px">تقرير المقارنة — {MONTH_LABEL} — {TODAY}</p></div>
 <div style="background:{'#fff3e0' if n_issues else '#e8f5e9'};padding:10px 20px;border-radius:8px;text-align:center"><div style="font-size:22px">{icon}</div><div style="font-size:12px;font-weight:700;color:{dc}">{status}</div></div></div>
 <h2>📋 الملخص</h2>
-<table><thead><tr><th>البند</th><th style="text-align:center">التطبيق</th><th style="text-align:center">XLSX</th><th style="text-align:center">الفارق</th></tr></thead>
+<table><thead><tr><th>البند</th><th style="text-align:center">التطبيق</th><th style="text-align:center">XLSX</th><th style="text-align:center">التطبيق − XLSX</th>{pos_hdr}</tr></thead>
 <tbody>{summary}</tbody></table>
 <p style="font-size:11px;color:#999;margin-top:6px">مبيعات: {r['app_count']} تطبيق / {r['xlsx_count']} XLSX — مصروفات: {e['app_count']} تطبيق / {e['xlsx_count']} XLSX</p>
 {extra}
 </div>
 <div class="card"><h2>💰 فوارق المبيعات</h2>
-<table><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>الوصف</th><th style="text-align:center">النوع</th><th style="text-align:center">التطبيق</th><th style="text-align:center">XLSX</th><th style="text-align:center">الفارق</th></tr></thead>
+<table><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>الوصف</th><th style="text-align:center">النوع</th><th style="text-align:center">التطبيق</th><th style="text-align:center">XLSX</th><th style="text-align:center">الفارق</th>{'<th style="text-align:center">🧾 الكاشير</th>' if P is not None else ''}</tr></thead>
 <tbody>{s_rows}</tbody></table></div>
+{pos_card}
 <div class="card"><h2>🧾 فوارق المصروفات</h2>
 <table><thead><tr><th>التاريخ</th><th>البيان</th><th style="text-align:center">النوع</th><th style="text-align:center">التطبيق</th><th style="text-align:center">XLSX</th><th style="text-align:center">الفارق</th></tr></thead>
 <tbody>{e_rows}</tbody></table></div>
@@ -412,6 +515,10 @@ if __name__ == '__main__':
     result = compare(app_sales, xlsx_rows)
     result['exp'] = compare_expenses(app_exp_m, xlsx_exp_m)
     result['bad_dates'] = list(XLSX_BAD_DATES)
+    result['pos'] = pos_month(load_pos(), CURRENT_MONTH)
+    result['pos_diffs'] = compare_pos(app_sales, app_exp_m, result['pos']) if result['pos'] is not None else []
+    if result['pos'] is not None:
+        print(f"📊 الكاشير: مبيعات={result['pos']['total']:.3f} | مصروفات={result['pos']['exp_total']:.3f} | فوارق مع التطبيق={len(result['pos_diffs'])}")
     e = result['exp']
     print(f"📊 مبيعات: تطبيق={result['app_total']:.3f} | XLSX={result['xlsx_credit_in_range']:.3f} | فارق={result['diff_total']:+.3f} | فوارق={len(result['diffs'])}")
     print(f"📊 مصروفات: تطبيق={e['app_total']:.3f} | XLSX={e['xlsx_total']:.3f} | فارق={e['diff_total']:+.3f} | فوارق={len(e['diffs'])} | فارق تاريخ فقط={len(e['date_only'])}")
@@ -425,6 +532,8 @@ if __name__ == '__main__':
         'exp_app': e['app_total'], 'exp_xlsx': e['xlsx_total'],
         'exp_diffs': [(d['date'], d['desc'], d['type'], d['diff']) for d in e['diffs']],
         'bad_dates': [(b['date'], b['desc'], b['amount']) for b in result['bad_dates']],
+        'pos': None if result['pos'] is None else [result['pos']['total'], result['pos']['exp_total'], result['pos']['count']],
+        'pos_diffs': [(d['kind'], d['date'], d['ref'], d['desc'], d['app'], d['pos']) for d in result['pos_diffs']],
     }, ensure_ascii=False, sort_keys=True)
     SIG_FILE = os.environ.get('SIG_FILE', '.compare_state/last_sent.txt')
     try:
@@ -439,7 +548,7 @@ if __name__ == '__main__':
         open(os.environ['DRY_RUN'], 'w', encoding='utf-8').write(html)
         print(f"🧪 DRY_RUN — حُفظ HTML في {os.environ['DRY_RUN']} بدون إرسال")
         exit(0)
-    n_issues = len(result['diffs']) + len(e['diffs']) + len(result['bad_dates'])
+    n_issues = len(result['diffs']) + len(e['diffs']) + len(result['bad_dates']) + len(result['pos_diffs'])
     if send_email(html, n_issues):
         os.makedirs(os.path.dirname(SIG_FILE) or '.', exist_ok=True)
         open(SIG_FILE, 'w', encoding='utf-8').write(sig)

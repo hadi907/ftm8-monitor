@@ -411,6 +411,15 @@ def build_html(r):
         if P is None: return ''
         s = P['by_ref'].get(norm_ref(ref))
         return f'<td style="{TDN};color:#1565c0">{s["total"]:.3f}</td>' if s else f'<td style="{TDN};color:#999">—</td>'
+    _pe_used = set()
+    def pos_exp_val(d):
+        # المصروف في الكاشير بنفس التاريخ والمبلغ (كل مصروف كاشير يُستخدم مرة واحدة)
+        if P is None: return ''
+        amt = d['app_val'] or d['xlsx_val']
+        for i, x in enumerate(P['exps']):
+            if i not in _pe_used and x['date'] == d['date'] and abs(float(x['amount']) - amt) < 0.005:
+                _pe_used.add(i); return f'<td style="{TDN};color:#1565c0">{float(x["amount"]):.3f}</td>'
+        return f'<td style="{TDN};color:#999">—</td>'
     # جدول فوارق المبيعات
     if r['diffs']:
         s_rows = ''.join(
@@ -430,9 +439,9 @@ def build_html(r):
             f'<td style="{TD}">{d["desc"][:45]}</td>'
             f'<td style="{TD};text-align:center">{badge(d["type"])}</td>'
             f'<td style="{TDN}">{d["app_val"]:.3f}</td><td style="{TDN}">{d["xlsx_val"]:.3f}</td>'
-            f'<td style="{TDN};font-weight:900;color:#c62828">{d["diff"]:+.3f}</td></tr>' for d in e['diffs'])
+            f'<td style="{TDN};font-weight:900;color:#c62828">{d["diff"]:+.3f}</td>' + pos_exp_val(d) + '</tr>' for d in e['diffs'])
     else:
-        e_rows = '<tr><td colspan="6" style="padding:16px;text-align:center;color:#1b5e20">✅ المصروفات متطابقة</td></tr>'
+        e_rows = '<tr><td colspan="7" style="padding:16px;text-align:center;color:#1b5e20">✅ المصروفات متطابقة</td></tr>'
 
     extra = ''
     if bad:
@@ -467,7 +476,7 @@ def build_html(r):
 <tbody>{s_rows}</tbody></table></div>
 {pos_card}
 <div class="card"><h2>🧾 فوارق المصروفات</h2>
-<table><thead><tr><th>التاريخ</th><th>البيان</th><th style="text-align:center">النوع</th><th style="text-align:center">التطبيق</th><th style="text-align:center">XLSX</th><th style="text-align:center">الفارق</th></tr></thead>
+<table><thead><tr><th>التاريخ</th><th>البيان</th><th style="text-align:center">النوع</th><th style="text-align:center">التطبيق</th><th style="text-align:center">XLSX</th><th style="text-align:center">الفارق</th>{'<th style="text-align:center">🧾 الكاشير</th>' if P is not None else ''}</tr></thead>
 <tbody>{e_rows}</tbody></table></div>
 <p style="text-align:center;color:#999;font-size:11px;margin-top:12px">GitHub Actions — {TODAY}</p>
 </body></html>"""
@@ -525,6 +534,7 @@ if __name__ == '__main__':
     print(f"📊 تواريخ مشبوهة في XLSX: {len(result['bad_dates'])}")
     # ── الإرسال فقط عند حدوث تغيير بنتيجة المقارنة (فوارق أو تطابق) — بطلب هادي 2026-10-03 ──
     sig = json.dumps({
+        'v': 2,  # تغيير شكل التقرير (عمود الكاشير في المصروفات) ← إرسال مرة واحدة
         'month': CURRENT_MONTH,
         'app_total': result['app_total'], 'app_count': result['app_count'],
         'xlsx_total': result['xlsx_credit_in_range'], 'xlsx_count': result['xlsx_count'],

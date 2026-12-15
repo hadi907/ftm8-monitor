@@ -179,7 +179,16 @@ def load_xlsx():
         df = pd.read_excel(XLSX_PATH, sheet_name='كشف الحساب', header=None, skiprows=3)
         skipped_date = []
         skipped_zero = 0
-        for _, row in df.iterrows():
+        # ── سطر الإجماليات أسفل الكشف (SUBTOTAL) وعنوانه «إجمالي السحوبات» ليسا حركة — أُضيف 2026-12-15 ──
+        skip_idx = set()
+        for i, row in df.iterrows():
+            if any('إجمالي السحوبات' in str(v) or 'إجمالي الإيداعات' in str(v) for v in row.values):
+                skip_idx.update({i, i - 1})
+        if skip_idx:
+            print(f"  ℹ️ تجاهلت سطر الإجماليات أسفل كشف الحساب ({len(skip_idx)} صف)")
+        for _i, row in df.iterrows():
+            if _i in skip_idx:
+                continue
             date_v   = row[0]
             ref      = str(row[1] if pd.notna(row[1]) else '').strip()
             desc     = str(row[2] if pd.notna(row[2]) else '').strip()

@@ -7556,7 +7556,7 @@ function buildPendingGroups(selM){
   var g={},order=[];
   SALES.forEach(function(s){
     if(s.payment!=='معلق'||!s.date) return;
-    if(selM&&s.date.slice(0,7)!==selM) return;
+    if(selM&&s.date.slice(0,7)>selM) return; // ↩️ 2026-11-07: المعلق من الأشهر السابقة يُرحَّل للشهر المختار حتى يُستلم
     var key=(s.invNum&&String(s.invNum).trim())?('inv:'+s.invNum):('id:'+s.id);
     var _cn=(s.client2&&String(s.client2).trim())||'';
     if(!g[key]){g[key]={invNum:s.invNum||'—',date:s.date,client:_cn||'—',items:[],total:0,firstId:s.id};order.push(key);}
@@ -7565,18 +7565,19 @@ function buildPendingGroups(selM){
     g[key].total+=(s.total||0);
     if(s.date<g[key].date) g[key].date=s.date;
   });
+  order.forEach(function(k){g[k].carried=!!(selM&&g[k].date.slice(0,7)<selM);});
   return order.map(function(k){return g[k];}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});
 }
 function renderMaPending(selM){
   var card=document.getElementById('ma-pending-card');if(!card) return;
   var groups=buildPendingGroups(selM);
-  var pe=document.getElementById('ma-pending-period');if(pe) pe.textContent=selM||'كل الفترات';
+  var pe=document.getElementById('ma-pending-period');if(pe) pe.textContent=selM?('حتى نهاية '+selM+' — يشمل المرحّل من الأشهر السابقة'):'كل الفترات';
   if(!groups.length){card.style.display='none';return;}
   card.style.display='';
   var tot=0;
   document.getElementById('ma-pending-tb').innerHTML=groups.map(function(x,i){
     tot+=x.total;
-    return '<tr><td>'+(i+1)+'</td><td><strong>'+x.invNum+'</strong></td><td>'+x.date+'</td><td><strong>'+x.client+'</strong></td><td style="font-size:0.8rem">'+x.items.join('<br>')+'</td><td style="direction:ltr;font-weight:800;color:#e65100">'+fmt(x.total)+'</td><td><button class="btn-icon" title="تعديل المبيعة" onclick="openM(\'sale\',\''+x.firstId+'\')">✏️</button></td></tr>';
+    return '<tr><td>'+(i+1)+'</td><td><strong>'+x.invNum+'</strong></td><td>'+x.date+(x.carried?'<div style="font-size:0.68rem;color:#e65100;font-weight:700">↩️ مُرحّل</div>':'')+'</td><td><strong>'+x.client+'</strong></td><td style="font-size:0.8rem">'+x.items.join('<br>')+'</td><td style="direction:ltr;font-weight:800;color:#e65100">'+fmt(x.total)+'</td><td><button class="btn-icon" title="تعديل المبيعة" onclick="openM(\'sale\',\''+x.firstId+'\')">✏️</button></td></tr>';
   }).join('');
   document.getElementById('ma-pending-foot').innerHTML='<tr style="background:#e65100;color:#fff;font-weight:800"><td colspan="5" style="padding:9px 12px">إجمالي المعلق ('+groups.length+' فاتورة)</td><td style="direction:ltr">'+fmt(tot)+'</td><td></td></tr>';
 }
@@ -7966,8 +7967,8 @@ function printMonthAnalysis(){
     +'<div style="background:#0d47a1;border-radius:9px;padding:10px 12px;text-align:center"><div style="font-size:8.5pt;color:#fff;opacity:.9">🏦 الباقي ومض ('+pools.period+')</div><strong style="direction:ltr;display:block;font-size:13pt;color:#fff;margin-top:2px">'+(pools.wamdBal).toFixed(3)+'</strong><div style="font-size:7pt;color:#fff;opacity:.85;margin-top:3px">بيع ومض − مصروفات ومض</div></div>'
     +'<div style="background:#e65100;border-radius:9px;padding:10px 12px;text-align:center"><div style="font-size:8.5pt;color:#fff;opacity:.9">⏳ إجمالي المتبقي حالياً</div><strong style="direction:ltr;display:block;font-size:13pt;color:#fff;margin-top:2px">'+(pools.cashBal+pools.wamdBal).toFixed(3)+'</strong><div style="font-size:7pt;color:#fff;opacity:.85;margin-top:3px">الباقي نقدا + الباقي ومض</div></div>'
     +'</div>'
-    +'<div style="background:#fff3e0;border:2px solid #e65100;border-radius:9px;padding:8px 12px;text-align:center;margin-bottom:10px"><div style="font-size:8.5pt;color:#555">⏳ بيع معلق (لم يُستلم) — '+pools.pendingCount+' بند، غير داخل نقدا/ومض</div><strong style="direction:ltr;display:block;font-size:13pt;color:#e65100;margin-top:2px">'+(pools.pendingIn).toFixed(3)+'</strong></div>'
-    +(function(){var gr=buildPendingGroups(selM);if(!gr.length)return '';return '<table style="width:100%;border-collapse:collapse;margin-bottom:12px;font-size:8pt"><thead><tr style="background:#e65100;color:#fff"><th style="padding:5px">#</th><th style="padding:5px">رقم الفاتورة</th><th style="padding:5px">التاريخ</th><th style="padding:5px">العميل</th><th style="padding:5px">الأصناف</th><th style="padding:5px">المبلغ</th></tr></thead><tbody>'+gr.map(function(x,i){return '<tr style="border-bottom:1px solid #e0e0e0;background:'+(i%2?'#fff8f0':'#fff')+'"><td style="padding:4px 6px">'+(i+1)+'</td><td style="padding:4px 6px">'+x.invNum+'</td><td style="padding:4px 6px">'+x.date+'</td><td style="padding:4px 6px;font-weight:700">'+x.client+'</td><td style="padding:4px 6px">'+x.items.join('، ')+'</td><td style="padding:4px 6px;text-align:center;direction:ltr;font-weight:800;color:#e65100">'+x.total.toFixed(3)+'</td></tr>';}).join('')+'</tbody></table>';})()
+    +'<div style="background:#fff3e0;border:2px solid #e65100;border-radius:9px;padding:8px 12px;text-align:center;margin-bottom:10px"><div style="font-size:8.5pt;color:#555">⏳ بيع معلق (لم يُستلم) — '+(function(){var g=buildPendingGroups(selM);return g.length+' فاتورة'+(selM?' (يشمل المرحّل من الأشهر السابقة)':'');})()+'، غير داخل نقدا/ومض</div><strong style="direction:ltr;display:block;font-size:13pt;color:#e65100;margin-top:2px">'+(buildPendingGroups(selM).reduce(function(a,x){return a+x.total;},0)).toFixed(3)+'</strong></div>'
+    +(function(){var gr=buildPendingGroups(selM);if(!gr.length)return '';return '<table style="width:100%;border-collapse:collapse;margin-bottom:12px;font-size:8pt"><thead><tr style="background:#e65100;color:#fff"><th style="padding:5px">#</th><th style="padding:5px">رقم الفاتورة</th><th style="padding:5px">التاريخ</th><th style="padding:5px">العميل</th><th style="padding:5px">الأصناف</th><th style="padding:5px">المبلغ</th></tr></thead><tbody>'+gr.map(function(x,i){return '<tr style="border-bottom:1px solid #e0e0e0;background:'+(i%2?'#fff8f0':'#fff')+'"><td style="padding:4px 6px">'+(i+1)+'</td><td style="padding:4px 6px">'+x.invNum+'</td><td style="padding:4px 6px">'+x.date+(x.carried?' ↩️ مُرحّل':'')+'</td><td style="padding:4px 6px;font-weight:700">'+x.client+'</td><td style="padding:4px 6px">'+x.items.join('، ')+'</td><td style="padding:4px 6px;text-align:center;direction:ltr;font-weight:800;color:#e65100">'+x.total.toFixed(3)+'</td></tr>';}).join('')+'</tbody></table>';})()
     +'<h3 style="margin:6px 0 8px;color:#37474f;font-size:11pt">🏷️ تصنيف المصاريف (نقدا / ومض / شريك)</h3>'
     +'<table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:10px">'
     +'<thead><tr style="background:#37474f">'
@@ -9621,5 +9622,617 @@ function runXlsxCompare(input){
   <button onclick="cloudRestore()" style="background:#fff;color:#e53935;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:700;font-family:inherit">📥 استعادة من السحابة</button>
   <button onclick="document.getElementById('safety-bar').style.display='none'" style="background:transparent;color:#fff;border:1px solid #fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-family:inherit">✕ إغلاق</button>
 </div>
+<script>
+/* 🔗 ربط الكاشير (كاشير الفطيم) — أُضيف 4 ديسمبر 2026. باقي البرنامج مطابق للأصلي v6_29 */
+
+/* ══════════ 🔗 ربط الكاشير (كاشير الفطيم ← المزرعة) — أُضيف 2026-12-04 ══════════
+   - «📥 استلام من الكاشير»: يجلب ما وافق عليه المدير في الكاشير فقط، يعرضه للمراجعة، ثم يحفظه هنا
+     بنفس طريقة الحفظ الحالية (مبيعات + كاش + محفظة، مصروفات + كاش + محفظة، تنقيص المخزون).
+   - كل سطر معلّم بـ posId (رقم الكاشير) فلا يتكرر أبداً، ونسخة احتياطية تُنزّل قبل كل استلام.
+   - «↩️ تراجع عن آخر استلام» يحذف آخر استلام فقط ويعيد الكميات ويعيده «بانتظار الاستلام» في الكاشير.
+   - رقم الفاتورة الجديد (هنا وفي الكاشير) من عدّاد واحد موحّد يبدأ من 280.
+   - 🌱 المنتجات الجديدة في الكاشير تُضاف للمخزون تلقائياً (عند فتح البرنامج وكل 5 دقائق) بدون موافقة،
+     مربوطة برقم الكاشير (posPid) فلا تتكرر، مع نسخة احتياطية قبل الإضافة، ثم قائمة للطباعة تُرسل لتيليجرام. */
+(function(){
+var PL_TEST=/*PL_TEST*/false;
+var PL_CFG='ps3_poslink',PL_LAST='ps3_poslink_last',PL_REC='ps3_poslink_recon';
+var BRIDGE_ORIGIN='https://ftm8-pos-demo.vercel.app',BRIDGE_URL=BRIDGE_ORIGIN+'/?demo=1&farmbridge=1';
+var LIVE_URL='https://ftm8-pos.vercel.app/api/farm';
+var AUTO_MIN=5; // كل كم دقيقة يفحص المنتجات الجديدة
+var PAYMAP={'نقداً':'نقد','كي نت':'ومض','رابط دفع':'تحويل'}; // كي نت = ومض (بموافقة المستخدم 9 ديسمبر 2026)
+var EXPSRC={'نقداً':'نقدا','كي نت':'ومض'}; // مصدر الدفع للمصروف — القديم بدون pay = نقداً
+function cfg(){try{return JSON.parse(localStorage.getItem(PL_CFG)||'{}')||{}}catch(e){return {}}}
+function setCfg(c){localStorage.setItem(PL_CFG,JSON.stringify(c))}
+function isDemo(){return PL_TEST}
+function enabled(){return isDemo()||!!(cfg().on&&cfg().key)}
+function r3(n){return Math.round((+n||0)*1000)/1000}
+function invOf(no){return 'INV-'+String(no).padStart(3,'0')}
+// اسم الزبون في المزرعة حسب الدفع (طلب المستخدم 9 ديسمبر 2026): نقد ← «نقدا»، ومض/تحويل ← «ومض»؛ المعلق يبقى باسم الزبون الحقيقي (أو «معلق» إن لم يوجد)
+function cliOf(pay,s){return pay==='معلق'?((s&&s.customer)||'معلق'):(pay==='نقد'||pay==='نقدا'?'نقدا':'ومض')}
+function cliNote(s,cli){return s&&s.customer&&s.customer!==cli?' — الزبون: '+s.customer:''}
+// 🔗 أسطر الكاشير في المزرعة: بالربط posId أولاً؛ وإذا فُقد الربط (التعديل اليدوي في المزرعة يعيد حفظ السطر بدونه):
+//   الفاتورة برقمها INV-xxx (الرقم موحّد بين البرنامجين)، والمصروف بالتاريخ + المبلغ + وصف «كاشير — الوصف — …»
+function saleRows(id,no){var R=SALES.filter(function(r){return r.posId===id});if(R.length||no==null)return R;var inv=invOf(no);return SALES.filter(function(r){return r.invNum===inv&&!r.posId})}
+function expRows(id,e,loose){var R=EXP.filter(function(r){return r.posId===id});if(R.length||!e||!e.date)return R;
+  var d='كاشير — '+(e.desc||'مصروف')+' — ',a=r3(+e.amount||0);
+  var C=EXP.filter(function(r){return !r.posId&&r.date===e.date&&String(r.desc||'').replace(/^❌ ملغاة — /,'').indexOf(d)===0}),X=C.filter(function(r){return r.posVoid||r3(+r.amount||0)===a});
+  return (X.length?X:(loose&&C.length===1?C:[])).slice(0,1)} // المبلغ أولاً؛ بدون مطابقة المبلغ فقط إذا كان هناك سطر واحد بنفس الوصف
+function payOf(s){return (s.status==='pending'||s.pay==='آجل')?'معلق':(PAYMAP[s.pay]||'نقد')}
+function monthOf(d){return new Date(d).toLocaleString('ar-EG',{month:'long',year:'numeric'})}
+function typeOf(cat){cat=cat||'';return cat.indexOf('داخل')>=0?'داخلي':cat.indexOf('خارج')>=0?'خارجي':''}
+function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+/* ── النقل: الحقيقي = /api/farm بمفتاح الربط · التجربة = جسر في نافذة نسخة الكاشير التجريبية ── */
+var bw=null,bReady=null,waiting={},chgT=null;
+window.addEventListener('beforeunload',function(){try{if(bw&&!bw.closed)bw.close()}catch(e){}}); // إغلاق المزرعة يغلق نافذة الجسر
+window.addEventListener('message',function(e){
+  if(!bw||e.source!==bw||e.origin!==BRIDGE_ORIGIN)return;var d=e.data||{};
+  if(d.plReady&&bReady){bReady();bReady=null}
+  if(d.plChanged){clearTimeout(chgT);chgT=setTimeout(function(){autoSync(false)},1500)} // التجربة: تغيّر شيء في الكاشير ← استلام فوري
+  if(d.plId&&waiting[d.plId]){var w=waiting[d.plId];delete waiting[d.plId];clearTimeout(w.t);d.ok?w.res(d.data):w.rej(new Error(d.error||'خطأ في الكاشير'))}
+});
+function openBridge(){
+  if(bw&&!bw.closed)return Promise.resolve();
+  return new Promise(function(res,rej){
+    bReady=res;bw=window.open(BRIDGE_URL,'ftm8_farm_bridge_'+Date.now().toString(36),'width=430,height=560');
+    if(!bw){rej(new Error('المتصفح منع فتح نافذة الجسر — اسمح بالنوافذ المنبثقة لهذه الصفحة'));return}
+    setTimeout(function(){if(bReady){bReady=null;rej(new Error('لم يردّ الكاشير التجريبي — تأكد من الإنترنت'))}},25000);
+  });
+}
+function call(action,body){
+  if(isDemo())return openBridge().then(function(){return new Promise(function(res,rej){
+    var id='q'+Date.now()+Math.random().toString(36).slice(2,7);
+    waiting[id]={res:res,rej:rej,t:setTimeout(function(){delete waiting[id];rej(new Error('انتهت مهلة الاتصال بالكاشير'))},20000)};
+    bw.postMessage({plId:id,action:action,body:body||{}},BRIDGE_ORIGIN);
+  })});
+  var c=cfg();if(!c.key)return Promise.reject(new Error('اكتب مفتاح الربط في «⚙️ إعدادات الربط» أولاً'));
+  return fetch(c.url||LIVE_URL,{method:'POST',headers:{'content-type':'application/json','x-farm-key':c.key},body:JSON.stringify({action:action,body:body||{}})})
+    .then(function(r){return r.json().catch(function(){return {}})})
+    .then(function(j){if(!j.ok)throw new Error(j.why==='bad key'?'مفتاح الربط غير صحيح':j.why==='not configured'?'الربط غير مفعّل في الكاشير بعد':'تعذّر الاتصال بالكاشير');return j.data});
+}
+
+/* ── رقم الفاتورة الموحّد: الفاتورة الجديدة هنا تأخذ رقمها من عدّاد الكاشير ── */
+function allocNo(){
+  return call('invno').then(function(d){return d.no},function(err){
+    if(confirm('تعذّر أخذ رقم فاتورة موحّد من الكاشير:\n'+err.message+'\n\nموافق = حفظ برقم مؤقت لن يتكرر (يبدأ بـ T)\nإلغاء = عدم الحفظ الآن'))return 'T'+Date.now().toString(36).slice(-5).toUpperCase();
+    return null;
+  });
+}
+function invExists(v){return !!v&&SALES.some(function(s){return s.invNum===v})}
+function farmMaxNow(){var m=0;SALES.forEach(function(s){var x=/^INV-(\d+)$/.exec(s.invNum||'');if(x)m=Math.max(m,+x[1])});return m}
+function setInvFromCounter(c){if(typeof c!=='number')return;var n=Math.max(farmMaxNow(),c)+1;if(n!==invNum){invNum=n;localStorage.setItem(K.invNum,invNum);var ivn=document.getElementById('ivn');if(ivn&&!invExists(ivn.value))ivn.value=invOf(invNum)}}
+var _saveSale=window.saveSale,_saveInv=window.saveInvoiceAsSale;
+window.saveSale=function(){
+  var self=this,args=arguments,el=document.getElementById('sf-inv');
+  if(!enabled()||EDIT.sale||invExists(el&&el.value.trim()))return _saveSale.apply(self,args);
+  var p=document.getElementById('sf-prod'),d=document.getElementById('sf-date');
+  if(!p||!p.value.trim()||!d||!d.value)return _saveSale.apply(self,args); // يعرض رسالة النقص الأصلية
+  return allocNo().then(function(no){if(no==null)return;if(el)el.value=invOf(no);return _saveSale.apply(self,args)});
+};
+window.saveInvoiceAsSale=function(){
+  var self=this,args=arguments,el=document.getElementById('ivn');
+  var has=(typeof ivLines!=='undefined')&&ivLines.some(function(l){return l.product&&l.product.trim()});
+  if(!enabled()||!has||invExists(el&&el.value.trim()))return _saveInv.apply(self,args);
+  return allocNo().then(function(no){if(no==null)return;if(el)el.value=invOf(no);return _saveInv.apply(self,args)});
+};
+
+/* ── الحذف المباشر هنا لسطر جاء من الكاشير: تحذير فقط (لا يلمس الكاشير) ── */
+var _delSale=window.delSale,_delExp=window.delExp;
+var posWarn=function(what){return confirm('⚠️ هذا '+what+' جاء من الكاشير.\n\nالحذف هنا يحذفه من برنامج المزرعة فقط، ولا يلغيه في الكاشير (يبقى في مبيعاته وتقاريره).\nللإلغاء في النظامين معاً: من الكاشير ← افتح '+(what==='السطر'?'الفاتورة':'المصروف')+' ← «🗑️ إلغاء».\n\nمتابعة الحذف هنا فقط؟')};
+if(typeof _delSale==='function')window.delSale=function(id){var r=SALES.find(function(x){return x.id===id});if(r&&r.posId&&!posWarn('السطر'))return;return _delSale.apply(this,arguments)};
+if(typeof _delExp==='function')window.delExp=function(id){var r=EXP.find(function(x){return x.id===id});if(r&&r.posId&&!posWarn('المصروف'))return;return _delExp.apply(this,arguments)};
+
+/* ── واجهة ── */
+var css='.pl-fab{position:fixed;left:14px;bottom:14px;z-index:9000;background:#1b5e20;color:#fff;border:0;border-radius:24px;padding:11px 16px;font:700 14px Tajawal,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}'
+ +'.pl-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9500;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 10px}'
+ +'.pl-box{background:#fff;color:#222;border-radius:14px;max-width:760px;width:100%;padding:18px 18px 14px;font-family:Tajawal,sans-serif;direction:rtl;box-shadow:0 10px 40px rgba(0,0,0,.3)}'
+ +'.pl-box h3{margin:0 0 10px;font-size:1.15rem;color:#1b5e20}.pl-box table{width:100%;border-collapse:collapse;font-size:.85rem;margin:6px 0 12px}'
+ +'.pl-box th,.pl-box td{border-bottom:1px solid #e6e6e6;padding:6px 5px;text-align:right;vertical-align:top}.pl-box th{background:#f1f8e9;font-weight:800}'
+ +'.pl-btn{border:0;border-radius:9px;padding:10px 14px;font:700 .9rem Tajawal,sans-serif;cursor:pointer;margin:4px 0 0 6px}.pl-pri{background:#2e7d32;color:#fff}.pl-gh{background:#eef3ee;color:#1b5e20}.pl-red{background:#fdecea;color:#c62828}'
+ +'.pl-warn{background:#fff3e0;border:1.5px solid #e65100;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.88rem}.pl-note{font-size:.8rem;color:#666;margin:4px 0}.pl-tag{display:inline-block;background:#fff3e0;color:#e65100;border-radius:8px;padding:1px 7px;font-size:.75rem;font-weight:800}'
+ +'.pl-info{background:#e8f5e9;border:1.5px solid #2e7d32;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.88rem}'
+ +'.pl-alert{position:fixed;top:26px;left:8px;right:8px;z-index:9700;background:#c62828;color:#fff;border-radius:10px;padding:8px 12px;font:700 14px Tajawal,sans-serif;direction:rtl;box-shadow:0 4px 14px rgba(0,0,0,.3)}.pl-alert .pl-btn{margin:4px 6px 0 0;padding:6px 12px}'
+ +'.pl-prog{position:fixed;top:26px;left:8px;right:8px;z-index:9750;color:#fff;border-radius:10px;padding:10px 14px;font:800 15px Tajawal,sans-serif;direction:rtl;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}'
+ +'.pl-block{position:fixed;inset:0;z-index:9600;background:rgba(255,255,255,.3);cursor:wait}'
+ +'.pl-toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:9900;background:#1b5e20;color:#fff;border-radius:12px;padding:10px 16px;font:700 14px Tajawal,sans-serif;direction:rtl;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:92vw}'
+ +'.pl-test{position:fixed;top:0;left:0;right:0;z-index:9800;background:#6a1b9a;color:#fff;text-align:center;font:700 13px Tajawal,sans-serif;padding:4px}';
+var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+function modal(html){var o=document.createElement('div');o.className='pl-ov';o.innerHTML='<div class="pl-box">'+html+'</div>';document.body.appendChild(o);return o}
+function closeAll(){document.querySelectorAll('.pl-ov').forEach(function(o){o.remove()})}
+function refreshUI(){['rSales','rInv','rExp','rCash','refreshDash','updateBadges','rWallet','updatePendingBadge','updateDebtBadge'].forEach(function(f){try{if(typeof window[f]==='function')window[f]()}catch(e){console.warn(f,e)}})}
+function lastInfo(){try{return JSON.parse(localStorage.getItem(PL_LAST)||'null')}catch(e){return null}}
+
+function panel(){
+  var c=cfg(),L=lastInfo();
+  var o=modal('<h3>🔗 ربط الكاشير</h3>'
+   +(isDemo()?'<div class="pl-warn">🧪 نسخة تجربة: متصلة بنسخة الكاشير التجريبية فقط (ftm8-pos-demo). البيانات هنا منفصلة عن برنامج المزرعة الحقيقي، والرفع للسحابة متوقف.</div>'
+     :'<p class="pl-note">الحالة: '+(enabled()?'✅ مفعّل':'⛔ غير مفعّل — افتح «⚙️ إعدادات الربط»')+'</p>')
+   +'<p class="pl-note"><b>الاستلام التلقائي: '+(autoOn()?'✅ مفعّل':'⏸️ موقوف')+'</b> — المبيعات والمصروفات التي وافق عليها المدير في «🌿 للمزرعة» تُحفظ هنا تلقائياً بدون تأكيد ثانٍ، مع نسخة احتياطية قبل كل حفظ، وتتوقف عند أي تكرار.'
+     +(c.lastAuto?'<br>آخر استلام تلقائي: '+h(new Date(c.lastAuto.at).toLocaleString('ar-KW'))+' — '+h(c.lastAuto.msg):'')+'</p>'
+   +'<p class="pl-note">المنتجات الجديدة: تُضاف تلقائياً كل '+AUTO_MIN+' دقائق'+(isDemo()?' (في التجربة: عندما تكون نافذة الجسر مفتوحة)':'')+'. رقم الفاتورة الجديد هنا وفي الكاشير من عدّاد واحد.</p>'
+   +(function(){var r=recLoad();return r&&r.at?'<p class="pl-note"><b>🔍 المطابقة: '+((r.diffs||[]).length?'<span style="color:#c62828">⚠️ يوجد فرق ('+r.diffs.length+')</span>':'<span style="color:#2e7d32">✅ متطابق</span>')+'</b> — آخر فحص '+h(new Date(r.at).toLocaleString('ar-KW'))+'</p>':''})()
+   +'<button class="pl-btn pl-pri" id="pl-rcv">📥 استلام من الكاشير</button>'
+   +'<button class="pl-btn pl-gh" id="pl-rec-go">🔍 فحص المطابقة</button>'
+   +(decCands().length?'<button class="pl-btn pl-gh" id="pl-decfix">🧾 تصحيح اسم العميل لفواتير ديسمبر ('+decCands().length+')</button>':'')
+   +'<button class="pl-btn pl-gh" id="pl-auto">'+(autoOn()?'⏸️ إيقاف الاستلام التلقائي':'▶️ تشغيل الاستلام التلقائي')+'</button>'
+   +'<button class="pl-btn pl-gh" id="pl-prod">🌱 جلب المنتجات الجديدة الآن</button>'
+   +'<button class="pl-btn pl-gh" id="pl-undo"'+(L?'':' disabled style="opacity:.5"')+'>↩️ تراجع عن آخر استلام'+(L?' ('+h(new Date(L.at).toLocaleString('ar-KW'))+')':'')+'</button>'
+   +(isDemo()?'':'<button class="pl-btn pl-gh" id="pl-set">⚙️ إعدادات الربط</button>')
+   +(isDemo()?'<button class="pl-btn pl-red" id="pl-wipe">🧹 مسح بيانات التجربة</button>':'')
+   +'<button class="pl-btn pl-gh" id="pl-x">إغلاق</button>');
+  o.querySelector('#pl-x').onclick=closeAll;
+  o.querySelector('#pl-rcv').onclick=function(){closeAll();receive()};
+  o.querySelector('#pl-rec-go').onclick=function(){closeAll();reconRun(true)};
+  var dfx=o.querySelector('#pl-decfix');if(dfx)dfx.onclick=fixDecNames;
+  o.querySelector('#pl-auto').onclick=function(){var on=!autoOn();setAuto(on);closeAll();if(on)autoSync(true);else alertBar(null);panel()};
+  o.querySelector('#pl-prod').onclick=function(){closeAll();autoProducts(true).then(function(r){if(r&&!r.added.length)alert('✅ لا توجد منتجات جديدة في الكاشير'+(r.linked?' ('+r.linked+' رُبط بمنتج موجود بنفس الاسم)':''))})};
+  if(L)o.querySelector('#pl-undo').onclick=function(){closeAll();undo()};
+  var wp=o.querySelector('#pl-wipe');if(wp)wp.onclick=wipeTest;
+  var s=o.querySelector('#pl-set');if(s)s.onclick=function(){
+    var k=prompt('مفتاح الربط (من إعدادات الكاشير في Vercel — FARM_LINK_KEY):',c.key||'');if(k===null)return;
+    c.key=k.trim();c.on=!!c.key;setCfg(c);closeAll();alert(c.on?'✅ تم حفظ مفتاح الربط وتفعيله':'⛔ أُوقف الربط');
+  };
+}
+
+/* 🧪 نسخة التجربة فقط: يمسح مفاتيح ftm8test__ فقط — مفاتيح برنامج المزرعة الحقيقي (ps3_) لا تُلمس أبداً */
+function wipeTest(){
+  if(!PL_TEST)return;
+  var raw=Object.keys(window.localStorage).filter(function(k){return k.indexOf('ftm8test__')===0});
+  if(!confirm('🧹 مسح كل بيانات نسخة التجربة من هذا المتصفح؟ ('+raw.length+' مفتاح)\n\nيُمسح فقط ما يخص نسخة التجربة (يبدأ بـ ftm8test__).\nبيانات برنامج المزرعة الحقيقي لا تُلمس.'))return;
+  try{if(bw&&!bw.closed)bw.close()}catch(e){}
+  raw.forEach(function(k){localStorage.removeItem(k.slice('ftm8test__'.length))}); // removeItem هنا يضيف البادئة تلقائياً
+  alert('✅ تم مسح بيانات التجربة ('+raw.length+'). ستُعاد الصفحة فارغة.');location.reload();
+}
+
+/* ── الاستلام ── */
+function busy(t){closeAll();return modal('<h3>⏳ '+h(t)+'</h3><p class="pl-note">لا تغلق الصفحة…</p>')}
+function receive(){
+  var b=busy('جاري الاتصال بالكاشير');
+  var c=cfg(),pre=c.pendUnack?call('unack',c.pendUnack).then(function(){delete c.pendUnack;setCfg(c)}):Promise.resolve();
+  pre.then(function(){return call('feed',{farmMax:farmMaxNow()})}).then(function(F){closeAll();review(F)}).catch(function(err){closeAll();alert('❌ '+err.message)});
+}
+function findInv(item,F,created){
+  var pp=item.pid?F.products.find(function(p){return p.id===item.pid}):null;
+  if(pp&&pp.farmId){var x=INV.find(function(p){return p.id===pp.farmId});if(x)return {inv:x}}
+  if(item.pid){var y=INV.find(function(p){return p.posPid===item.pid});if(y)return {inv:y,link:pp&&!pp.farmId?pp.id:null}}
+  var m=INV.filter(function(p){return p.name===item.name});
+  if(m.length){m.sort(function(a,b){return (b.remaining||0)-(a.remaining||0)});return {inv:m[0],link:pp&&!pp.farmId?pp.id:null}}
+  var key=item.pid||('n:'+item.name);if(created[key])return {inv:created[key]};
+  var n={id:uid(),name:item.name,type:typeOf(pp&&pp.cat),sku:'',cost:0,price:pp?pp.pn:item.price,qty:0,remaining:0,minStock:5,date:td(),color:'',size:(pp?pp.desc:item.desc)||'',supplier:'الكاشير',lastSupply:'',notes:'أُضيف تلقائياً من الكاشير',batches:[],posPid:item.pid||''};
+  created[key]=n;return {inv:n,isNew:true,link:pp?pp.id:null};
+}
+function buildPlan(F){
+  var P={sales:[],pay:[],exps:[],newInv:[],links:{},already:{sales:[],expenses:[]},dups:[],ackPaidOnly:[],voids:[],voidAck:[],purges:[]},created={},seen={};
+  (F.newProducts||[]).forEach(function(np){
+    var m=INV.find(function(p){return p.posPid===np.id})||INV.find(function(p){return p.name===np.name});
+    if(m){P.links[np.id]=m.id;return}
+    var n=newInvItem(np,'منتج جديد من الكاشير');
+    created[np.id]=n;P.newInv.push(n);P.links[np.id]=n.id;
+  });
+  var byNo=function(a,b){return ((+a.no||0)-(+b.no||0))||((a.ts||0)-(b.ts||0))},byTs=function(a,b){return ((a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:0)||((a.ts||0)-(b.ts||0))};
+  (F.sales||[]).slice().sort(byNo).forEach(function(s){
+    var inv=invOf(s.no);
+    if(SALES.some(function(r){return r.posId===s.id})){P.already.sales.push(s);return}
+    var clash=SALES.filter(function(r){return r.invNum===inv&&r.posId!==s.id});
+    if(clash.length||seen[inv])P.dups.push({no:s.no,inv:inv,s:s,farm:clash[0]||null,twice:!!seen[inv]});
+    seen[inv]=1;
+    var sub=s.items.reduce(function(a,i){return a+i.price*i.qty},0),left=r3(s.discount||0),rows=[];
+    s.items.forEach(function(it,ix){
+      var gross=r3(it.price*it.qty),d=ix===s.items.length-1?left:r3(sub>0?(s.discount||0)*gross/sub:0);left=r3(left-d);
+      var f=findInv(it,F,created);if(f.isNew&&P.newInv.indexOf(f.inv)<0)P.newInv.push(f.inv);if(f.link)P.links[f.link]=f.inv.id;
+      rows.push({it:it,inv:f.inv,disc:d,total:r3(gross-d)});
+    });
+    P.sales.push({s:s,inv:inv,pay:payOf(s),rows:rows});
+  });
+  (F.payUpdates||[]).slice().sort(byNo).forEach(function(s){
+    var rows=saleRows(s.id,s.no);
+    if(!rows.length||rows.every(function(r){return r.payment!=='معلق'})){P.ackPaidOnly.push(s.id);return}
+    P.pay.push({s:s,rows:rows,pay:payOf(s)});
+  });
+  (F.expenses||[]).slice().sort(byTs).forEach(function(e){if(expRows(e.id,e).length)P.already.expenses.push(e);else P.exps.push(e)});
+  // ❌ ملغاة في الكاشير: تُعكس هنا (لم تُستلم بعد أو عُكست سابقاً ← تعليم فقط)
+  (F.voids||[]).forEach(function(v){
+    var rows=v.kind==='sale'?saleRows(v.id,v.no):expRows(v.id,v);
+    var open=rows.filter(function(r){return !r.posVoid});
+    if(!open.length){P.voidAck.push(v);return}
+    P.voids.push({v:v,rows:open});
+  });
+  // 🗑️ حذف نهائي في الكاشير: يُحذف السطر هنا كاملاً (حتى لو لم يُستلم بعد ← تعليم فقط)
+  (F.purges||[]).forEach(function(v){
+    P.purges.push({v:v,rows:v.kind==='sale'?saleRows(v.id,v.no):expRows(v.id,v)});
+  });
+  return P;
+}
+function review(F){
+  var P=buildPlan(F),nS=P.sales.length,nE=P.exps.length,nI=P.newInv.length,nP=P.pay.length;
+  if(P.dups.length||P.already.sales.length||P.already.expenses.length){
+    var o=modal('<h3>⚠️ توقّف الاستلام — يوجد تكرار</h3>'
+      +(P.dups.length?'<div class="pl-warn"><b>أرقام فواتير مكررة</b> — رقم فاتورة الكاشير موجود هنا لفاتورة أخرى:<br>'+P.dups.map(function(d){return '• '+h(d.inv)+' — في الكاشير: '+h(d.s.day)+' '+r3(d.s.total).toFixed(3)+' د.ك'+(d.farm?' · هنا: '+h(d.farm.date)+' '+h(d.farm.product):'')+(d.twice?' (مكرر داخل الكاشير)':'')}).join('<br>')
+        +'<br><br>الحل: في الكاشير ← «🌿 للمزرعة» ← «✅ موافق عليه» اضغط «↩️ إلغاء الموافقة» ثم «❌» لهذه الفواتير، أو صحّح رقم الفاتورة هنا، ثم استلم مرة أخرى.</div>':'')
+      +(P.already.sales.length||P.already.expenses.length?'<div class="pl-warn"><b>مستلمة سابقاً</b> (موجودة هنا ولم تُعلَّم في الكاشير):<br>'
+        +P.already.sales.map(function(s){return '• فاتورة '+h(invOf(s.no))+' — '+r3(s.total).toFixed(3)+' د.ك'}).concat(P.already.expenses.map(function(e){return '• مصروف '+h(e.date)+' — '+r3(e.amount).toFixed(3)+' د.ك'})).join('<br>')
+        +(P.dups.length?'':'<br><br><button class="pl-btn pl-pri" id="pl-mark">✔️ تعليمها «مستلمة» في الكاشير بدون إضافتها مرة ثانية</button>')+'</div>':'')
+      +'<p class="pl-note">لم يُحفظ أي شيء.</p><button class="pl-btn pl-gh" id="pl-x">إغلاق</button>');
+    o.querySelector('#pl-x').onclick=closeAll;
+    var mk=o.querySelector('#pl-mark');if(mk)mk.onclick=function(){mk.disabled=true;
+      call('ack',{sales:P.already.sales.map(function(s){return s.id}),expenses:P.already.expenses.map(function(e){return e.id})}).then(function(){closeAll();alert('✔️ تم التعليم في الكاشير. اضغط «📥 استلام من الكاشير» مرة أخرى للباقي.')},function(err){alert('❌ '+err.message);mk.disabled=false})};
+    return;
+  }
+  if(!nS&&!nE&&!nI&&!nP&&!P.ackPaidOnly.length&&!Object.keys(P.links).length&&!P.voids.length&&!P.voidAck.length&&!P.purges.length){alert('✅ لا يوجد جديد من الكاشير.\n(الكاشير يرسل فقط ما وافق عليه المدير في «🌿 للمزرعة»)');return}
+  var rowsS=P.sales.map(function(x){var s=x.s;return '<tr><td><b>'+h(x.inv)+'</b><br><small>'+h(s.day)+'</small></td><td>'+x.rows.map(function(r){return h(r.it.qty+'× '+r.it.name)+(r.inv.qty===0&&r.inv.supplier==='الكاشير'&&P.newInv.indexOf(r.inv)>=0?' <span class="pl-tag">جديد للمخزون</span>':'')}).join('<br>')+'</td><td>'+(s.discount>0?'خصم '+r3(s.discount).toFixed(3)+'<br>':'')+'<b>'+r3(s.total).toFixed(3)+'</b></td><td>'+(x.pay==='معلق'?'<span class="pl-tag">⏳ معلق</span>':h(x.pay))+'</td><td><small>'+h(s.sellerName)+(s.customer?'<br>'+h(s.customer):'')+'</small></td></tr>'}).join('');
+  var rowsP=P.pay.map(function(x){return '<tr><td><b>'+h(invOf(x.s.no))+'</b></td><td>⏳ معلق ← ✅ '+h(x.pay)+'</td><td><b>'+r3(x.s.total).toFixed(3)+'</b></td></tr>'}).join('');
+  var types=['رواتب','كهرباء','دعاية','صيانة','وصلات صحي','مبيدات','اسمدة','أخرى'];
+  var rowsE=P.exps.map(function(e,i){return '<tr><td>'+h(e.date)+'</td><td>'+h(e.desc)+'<br><small>'+h(e.by)+'</small></td><td><select data-et="'+i+'">'+types.map(function(t){return '<option'+((e.cat||'أخرى')===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select></td><td><b>'+r3(e.amount).toFixed(3)+'</b></td></tr>'}).join('');
+  var rowsI=P.newInv.map(function(n){return '<tr><td>'+h(n.name)+'</td><td>'+h(n.type||'—')+'</td><td>'+r3(n.price).toFixed(3)+'</td><td>'+h(n.size||'')+'</td></tr>'}).join('');
+  var o=modal('<h3>📥 مراجعة الاستلام من الكاشير</h3><p class="pl-note">راجع ثم اضغط «✅ استلام وحفظ». ستُنزَّل نسخة احتياطية تلقائياً قبل الحفظ.</p>'
+    +(nS?'<b>🧾 المبيعات ('+nS+' فاتورة)</b><table><tr><th>الفاتورة</th><th>الأصناف</th><th>المبلغ</th><th>الدفع</th><th>البائع / الزبون</th></tr>'+rowsS+'</table>':'')
+    +(nP?'<b>💰 فواتير معلّقة أصبحت مدفوعة ('+nP+')</b><table><tr><th>الفاتورة</th><th>الحالة</th><th>المبلغ</th></tr>'+rowsP+'</table>':'')
+    +(P.voids.length?'<b>❌ ملغاة في الكاشير — تُعكس هنا ('+P.voids.length+')</b><table><tr><th>العملية</th><th>كانت</th><th>السبب</th></tr>'+P.voids.map(function(x){return '<tr><td>'+(x.v.kind==='sale'?'فاتورة '+h(invOf(x.v.no)):'مصروف')+'</td><td>'+r3(x.v.kind==='sale'?x.v.total:x.v.amount).toFixed(3)+'</td><td>'+h(x.v.reason)+'</td></tr>'}).join('')+'</table><p class="pl-note">الفاتورة تبقى برقمها بقيمة صفر («❌ ملغاة»)، يرجع المخزون، ويُحذف قيد الكاش والمحفظة.</p>':'')
+    +(P.purges.length?'<b>🗑️ محذوفة نهائياً في الكاشير — تُحذف هنا ('+P.purges.length+')</b><table><tr><th>العملية</th><th>كانت</th><th>السبب</th></tr>'+P.purges.map(function(x){return '<tr><td>'+(x.v.kind==='sale'?'فاتورة '+h(invOf(x.v.no)):'مصروف')+'</td><td>'+r3(x.v.kind==='sale'?x.v.total:x.v.amount).toFixed(3)+'</td><td>'+h(x.v.reason)+'</td></tr>'}).join('')+'</table><p class="pl-note">يُحذف السطر كاملاً (بدون سطر صفر)، يرجع المخزون، ويُحذف قيد الكاش والمحفظة. رقم الفاتورة يرجع للاستخدام إذا لم تُستخدم أرقام بعده.</p>':'')
+    +(nE?'<b>💸 المصروفات ('+nE+')</b><table><tr><th>التاريخ</th><th>الوصف / من صرفه</th><th>نوع المصروف</th><th>المبلغ</th></tr>'+rowsE+'</table>':'')
+    +(nI?'<b>🌱 منتجات تُضاف للمخزون ('+nI+') — الكمية تبدأ 0</b><table><tr><th>المنتج</th><th>النوع</th><th>السعر</th><th>المقاس</th></tr>'+rowsI+'</table>':'')
+    +'<button class="pl-btn pl-pri" id="pl-go">✅ استلام وحفظ</button><button class="pl-btn pl-gh" id="pl-x">إلغاء</button>');
+  o.querySelector('#pl-x').onclick=closeAll;
+  o.querySelector('#pl-go').onclick=function(){
+    o.querySelectorAll('[data-et]').forEach(function(sel){P.exps[+sel.dataset.et].farmType=sel.value});
+    this.disabled=true;apply(P,F);
+  };
+}
+function backupNow(tag){
+  var b={INV:INV,SALES:SALES,EXP:EXP,CASH:CASH,CUST:CUST,WASTE:WASTE,DEBTS:typeof DEBTS!=='undefined'?DEBTS:[],SETTINGS:SETTINGS,date:new Date().toISOString()};
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'}));
+  a.download=(PL_TEST?'تجربة_':'')+'نسخة_قبل_'+tag+'_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();
+}
+function apply(P,F,opt){
+  var auto=!!(opt&&opt.auto);
+  try{backupNow(auto?'استلام_تلقائي':'استلام_الكاشير')}catch(e){if(auto||!confirm('تعذّر تنزيل النسخة الاحتياطية. متابعة الحفظ؟'))return Promise.resolve(null)}
+  var batch='pl'+Date.now(),U={batch:batch,at:Date.now(),sales:[],cash:[],exps:[],invAdded:[],invDec:[],payRev:[],ack:{sales:[],paid:[],expenses:[],products:[],voids:[],purges:[]},voided:[],purged:[]},maxNo=0;
+  P.newInv.forEach(function(n){INV.push(n);U.invAdded.push(n.id)});
+  var steps=[];
+  P.sales.forEach(function(x){steps.push(function(){var s=x.s;
+    x.rows.forEach(function(r){
+      var before=r.inv.remaining||0;r.inv.remaining=Math.max(0,before-r.it.qty);if(before!==r.inv.remaining)U.invDec.push({id:r.inv.id,q:before-r.inv.remaining});
+      var row={id:uid(),invNum:x.inv,date:s.day,client:cliOf(x.pay,s),client2:'',posCli:1,invItemId:r.inv.id,product:r.it.name,category:r.inv.type||'',qty:r.it.qty,price:r.it.price,discount:r.disc,total:r.total,
+        location:'محل',payment:x.pay,cashId:null,img:null,notes:'من الكاشير #'+s.no+' — البائع: '+(s.sellerName||'')+cliNote(s,cliOf(x.pay,s))+(s.phone?' — '+s.phone:''),posId:s.id,posNo:s.no,posBatch:batch};
+      SALES.push(row);U.sales.push(row.id);
+      if(row.total>0){var ce={id:uid(),date:s.day,type:'وارد',amount:row.total,paid:row.total,remaining:0,payment:x.pay,ref:x.inv,month:monthOf(s.day),notes:'مبيعة (كاشير): '+row.product+(row.client?' - '+row.client:''),autoFrom:'sale',posBatch:batch};
+        CASH.push(ce);row.cashId=ce.id;U.cash.push(ce.id)}
+      if(typeof syncSaleWallet==='function')syncSaleWallet(row);
+    });
+    if(typeof s.no==='number')maxNo=Math.max(maxNo,s.no);U.ack.sales.push(s.id);
+  })});
+  P.pay.forEach(function(x){steps.push(function(){
+    x.rows.forEach(function(r){var c=CASH.find(function(z){return z.id===r.cashId});U.payRev.push({id:r.id,pay:r.payment,cashPay:c?c.payment:null,client:r.client,notes:r.notes});
+      r.payment=x.pay;if(r.posCli){var nc=cliOf(x.pay,x.s);if(r.client&&r.client!==nc&&r.client!=='معلق'&&(r.notes||'').indexOf('الزبون: '+r.client)<0)r.notes=(r.notes||'')+' — الزبون: '+r.client;r.client=nc}if(c)c.payment=x.pay;if(typeof syncSaleWallet==='function')syncSaleWallet(r)});
+    U.ack.paid.push(x.s.id);
+  })});
+  P.ackPaidOnly.forEach(function(id){U.ack.paid.push(id)});
+  P.exps.forEach(function(e){steps.push(function(){
+    var items=(e.items||[]).filter(function(i){return i.name||i.amount}).map(function(i){return (i.name||'سلعة')+': '+r3(i.amount).toFixed(3)}).join(' | ');
+    var it={id:uid(),date:e.date,type:e.farmType||e.cat||'أخرى',desc:'كاشير — '+(e.desc||'مصروف')+' — '+(e.by||''),amount:r3(e.amount),paid:r3(e.amount),remaining:0,status:'مدفوع',source:EXPSRC[e.pay]||'نقدا',paidBy:'',
+      payment:PAYMAP[e.pay]||'نقد',vendor:'',invRef:'',month:'',notes:items,cashId:null,img:null,posId:e.id,posBatch:batch};
+    EXP.push(it);U.exps.push(it.id);
+    var ce={id:uid(),date:e.date,type:'صادر',amount:it.paid,paid:it.paid,remaining:0,payment:it.payment,ref:'—',month:monthOf(e.date),notes:'مصروف: '+it.type+' - '+it.desc,autoFrom:'expense',posBatch:batch};
+    CASH.push(ce);it.cashId=ce.id;U.cash.push(ce.id);
+    if(typeof syncExpenseWallet==='function')syncExpenseWallet(it);
+    U.ack.expenses.push(e.id);
+  })});
+  // ❌ عكس الملغاة: لا تُحذف الفاتورة — يبقى سطر واحد برقمها بقيمة صفر حتى لا يحدث فراغ في التسلسل
+  P.voids.forEach(function(x){steps.push(function(){var v=x.v,why=' — السبب: '+(v.reason||'')+(v.at?' — '+new Date(v.at).toLocaleDateString('ar-KW'):'');
+    if(v.kind==='sale'){
+      var first=x.rows[0],was=x.rows.map(function(r){return r.qty+'× '+r.product+' = '+r3(r.total).toFixed(3)}).join(' | ');
+      x.rows.forEach(function(r){
+        if(r.invItemId){var p=INV.find(function(z){return z.id===r.invItemId});if(p)p.remaining=(p.remaining||0)+(+r.qty||0)}
+        if(r.cashId)CASH=CASH.filter(function(c){return c.id!==r.cashId});
+        if(typeof removeSaleWallet==='function')removeSaleWallet(r.id);
+      });
+      var drop={};x.rows.forEach(function(r){if(r!==first)drop[r.id]=1});SALES=SALES.filter(function(r){return !drop[r.id]});
+      first.product='❌ ملغاة — '+first.product+(x.rows.length>1?' +'+(x.rows.length-1):'');first.qty=0;first.price=0;first.discount=0;first.total=0;
+      first.cashId=null;first.invItemId='';first.payment='نقد';first.notes='أُلغيت في الكاشير (#'+(v.no||'')+')'+why+' | كانت: '+was;first.posVoid=true;
+    }else{
+      x.rows.forEach(function(e,ix){
+        if(e.cashId)CASH=CASH.filter(function(c){return c.id!==e.cashId});
+        if(typeof removeExpenseWallet==='function')removeExpenseWallet(e.id);
+        e.notes='أُلغي في الكاشير'+why+' | كان: '+r3(e.amount).toFixed(3)+(e.notes?' | '+e.notes:'');e.desc='❌ ملغاة — '+e.desc;
+        e.amount=0;e.paid=0;e.remaining=0;e.cashId=null;e.posVoid=true;
+      });
+    }
+    U.voided.push(v.id);U.ack.voids.push({kind:v.kind,id:v.id});
+  })});
+  P.voidAck.forEach(function(v){U.ack.voids.push({kind:v.kind,id:v.id})});
+  // 🗑️ الحذف النهائي: السطر يُحذف كاملاً. إذا كان ملغى سابقاً (posVoid) فالمخزون والكاش رجعا من قبل
+  P.purges.forEach(function(x){steps.push(function(){var v=x.v,drop={};
+    x.rows.forEach(function(r){drop[r.id]=1;if(r.posVoid)return;
+      if(v.kind==='sale'){if(r.invItemId){var p=INV.find(function(z){return z.id===r.invItemId});if(p)p.remaining=(p.remaining||0)+(+r.qty||0)}
+        if(typeof removeSaleWallet==='function')removeSaleWallet(r.id)}
+      else if(typeof removeExpenseWallet==='function')removeExpenseWallet(r.id);
+      if(r.cashId)CASH=CASH.filter(function(c){return c.id!==r.cashId});
+    });
+    if(v.kind==='sale')SALES=SALES.filter(function(r){return !drop[r.id]});else EXP=EXP.filter(function(e){return !drop[e.id]});
+    U.purged.push(v.id);U.ack.purges.push({kind:v.kind,id:v.id});
+  })});
+  // التنفيذ خطوة خطوة (في التلقائي مع عدّاد ظاهر)، والحفظ في التخزين مرة واحدة في النهاية فقط
+  var N=steps.length,i=0;
+  function run(){
+    if(i<N){steps[i++]();if(auto)progressBar('🔄 جارٍ نقل بيانات من الكاشير… ('+i+' من '+N+')','run');return auto?new Promise(function(r){setTimeout(r,150)}).then(run):run()}
+    return finish();
+  }
+  function finish(){
+  Object.keys(P.links).forEach(function(pid){U.ack.products.push({id:pid,farmId:P.links[pid]})});
+  var next=Math.max(maxNo,F.counter||0)+1;if(next>invNum){invNum=next;localStorage.setItem(K.invNum,invNum);var ivn=document.getElementById('ivn');if(ivn&&!invExists(ivn.value))ivn.value=invOf(invNum)}
+  sv(K.inv,INV);sv(K.sales,SALES);sv(K.cash,CASH);sv(K.exp,EXP);
+  localStorage.setItem(PL_LAST,JSON.stringify(U));
+  refreshUI();
+  if(SETTINGS.githubToken&&typeof pushToGitHub==='function'&&!PL_TEST)setTimeout(function(){pushToGitHub(true)},2000);
+  var msg='✅ تم الاستلام: '+U.ack.sales.length+' فاتورة ('+U.sales.length+' سطر)، '+U.exps.length+' مصروف، '+P.pay.length+' فاتورة أصبحت مدفوعة، '+U.invAdded.length+' منتج جديد للمخزون.';
+  if(auto)msg='🔄 تم استلام '+U.ack.sales.length+' فاتورة و'+U.exps.length+' مصروف من الكاشير تلقائياً'+(P.pay.length?'، و'+P.pay.length+' فاتورة معلّقة أصبحت مدفوعة':'')+(U.invAdded.length?'، و'+U.invAdded.length+' منتج جديد للمخزون':'')+'.';
+  if(U.voided.length)msg+=' ❌ أُلغيت '+U.voided.length+' عملية (ملغاة في الكاشير — رجع المخزون وحُذف المبلغ، والرقم باقٍ).';
+  if(U.purged.length)msg+=' 🗑️ حُذفت نهائياً '+U.purged.length+' عملية (محذوفة في الكاشير).';
+  U.ack.farmMax=farmMaxNow();
+  if(!auto)busy('جاري تعليمها «مستلمة» في الكاشير');
+  var added=P.newInv.map(function(n){return listRow(n,F)});
+  return call('ack',U.ack).then(function(r){if(U.purged.length&&r)setInvFromCounter(r.counter);if(auto)progressBar('✅ تم نقل '+N+' عملية من الكاشير — '+msg.replace(/^🔄 /,''),'done');else{closeAll();alert(msg)}return true},function(err){
+    if(auto){progressBar(null);alertBar('⚠️ حُفظ الاستلام التلقائي هنا لكن لم يُعلَّم «مستلماً» في الكاشير ('+err.message+'). لن يتكرر — اضغط «عرض» ثم «✔️ تعليمها مستلمة».');return false}
+    closeAll();
+    alert(msg+'\n\n⚠️ حُفظت هنا لكن لم تُعلَّم «مستلمة» في الكاشير ('+err.message+').\nاضغط «📥 استلام من الكاشير» مرة أخرى: ستظهر «مستلمة سابقاً» واضغط «✔️ تعليمها مستلمة» — لن تتكرر.');return false})
+    .then(function(ok){announce(added);reconSoon(3000);return {msg:msg,ok:ok,sales:U.ack.sales.length,exps:U.exps.length,n:N}});
+  }
+  return run();
+}
+
+/* ── 🌱 المنتجات الجديدة تلقائياً + قائمة للطباعة ── */
+function newInvItem(np,note){return {id:uid(),name:np.name,type:typeOf(np.cat),sku:'',cost:0,price:np.pn,qty:0,remaining:0,minStock:5,date:td(),color:'',size:np.desc||'',supplier:'الكاشير',lastSupply:'',notes:note,batches:[],img:np.img||'',posPid:np.id}}
+function listRow(n,F){var pp=n.posPid&&F&&F.products?F.products.find(function(p){return p.id===n.posPid}):null;
+  return {posId:n.posPid||'',name:n.name,price:n.price,cat:pp?pp.cat:'',type:n.type||'',size:n.size||'',img:n.img||'',date:n.date||td()}}
+function listHtml(rows,when){
+  var tr=rows.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+(/^data:image\//.test(r.img||'')?'<img src="'+r.img+'">':'')+'</td><td><b>'+h(r.name)+'</b></td><td>'+r3(r.price).toFixed(3)+'</td><td>'+h([r.cat,r.type].filter(Boolean).join(' · '))+'</td><td>'+h(r.size)+'</td><td>'+h(r.date)+'</td></tr>'}).join('');
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>منتجات جديدة — مشتل هادي اسحاق</title>'
+   +'<style>body{font-family:Tahoma,Arial,sans-serif;margin:16px;color:#222}h1{font-size:20px;color:#1b5e20;margin:0 0 4px}p{margin:0 0 12px;color:#555;font-size:13px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #bbb;padding:6px;text-align:right;vertical-align:middle}th{background:#e8f5e9}img{width:64px;height:64px;object-fit:cover;border-radius:6px}button{font-size:16px;padding:8px 16px;margin-bottom:10px}@media print{button{display:none}body{margin:0}tr{page-break-inside:avoid}}</style></head>'
+   +'<body><button onclick="print()">🖨️ طباعة</button><h1>🌿 مشتل هادي اسحاق — منتجات جديدة من الكاشير</h1><p>أُضيفت لمخزون المزرعة: '+h(when)+' — العدد: '+rows.length+'</p>'
+   +'<table><tr><th>#</th><th>الصورة</th><th>المنتج</th><th>السعر د.ك</th><th>الفئة / النوع</th><th>المقاس</th><th>التاريخ</th></tr>'+tr+'</table></body></html>';
+}
+function stamp(){return new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}
+function announce(rows){
+  if(!rows||!rows.length)return Promise.resolve(null);
+  var when=new Date().toLocaleString('ar-KW'),url=URL.createObjectURL(new Blob([listHtml(rows,when)],{type:'text/html;charset=utf-8'})),fname=(PL_TEST?'تجربة_':'')+'منتجات_جديدة_'+stamp()+'.html';
+  // الحقيقي: السيرفر يبني نفس القائمة (بالصور من الكاشير) ويرسلها ملفاً على تيليجرام من بوت المزرعة. التجربة: لا إرسال — تُنزّل على الجهاز
+  var send=PL_TEST?Promise.resolve('demo'):call('products-list',{items:rows.map(function(r){return {posId:r.posId,name:r.name,price:r.price,cat:r.cat,type:r.type,size:r.size,date:r.date}})}).then(function(){return 'sent'},function(e){return 'fail:'+e.message});
+  return send.then(function(r){
+    if(r!=='sent'){var a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove()}
+    var o=modal('<h3>🌱 أُضيف '+rows.length+' منتج جديد من الكاشير للمخزون</h3>'
+      +(r==='sent'?'<p class="pl-note">✅ أُرسلت قائمة الطباعة إلى تيليجرام.</p>'
+        :PL_TEST?'<p class="pl-info">🧪 نسخة التجربة: لا يُرسل شيء إلى تيليجرام. نُزّلت قائمة الطباعة على الجهاز: <b>'+h(fname)+'</b><br>في البرنامج الحقيقي تصلك نفس القائمة ملفاً على تيليجرام من بوت المزرعة.</p>'
+        :'<p class="pl-info">⚠️ تعذّر الإرسال إلى تيليجرام ('+h(r.slice(5))+') — نُزّلت القائمة على الجهاز: <b>'+h(fname)+'</b></p>')
+      +'<table><tr><th>المنتج</th><th>السعر</th><th>الفئة / النوع</th><th>المقاس</th></tr>'+rows.map(function(x){return '<tr><td>'+h(x.name)+'</td><td>'+r3(x.price).toFixed(3)+'</td><td>'+h([x.cat,x.type].filter(Boolean).join(' · '))+'</td><td>'+h(x.size)+'</td></tr>'}).join('')+'</table>'
+      +'<p class="pl-note">الكمية تبدأ 0 — أضف التوريد من المخزون. نُزّلت نسخة احتياطية قبل الإضافة.</p>'
+      +'<button class="pl-btn pl-pri" id="pl-pr">🖨️ فتح القائمة للطباعة</button><button class="pl-btn pl-gh" id="pl-x">إغلاق</button>');
+    o.setAttribute('data-pl','products');
+    o.querySelector('#pl-x').onclick=function(){o.remove()};
+    o.querySelector('#pl-pr').onclick=function(){window.open(url,'_blank')};
+    return r;
+  });
+}
+var autoBusy=false;
+function autoProducts(manual){
+  if(autoBusy||!enabled())return Promise.resolve(null);
+  if(isDemo()&&!manual&&!(bw&&!bw.closed))return Promise.resolve(null); // التجربة: يعمل فقط إذا نافذة الجسر مفتوحة
+  if(document.querySelector('.pl-ov:not([data-pl])'))return Promise.resolve(null); // لا يتدخل أثناء استلام أو مراجعة
+  autoBusy=true;
+  var res={added:[],linked:0};
+  return call('feed',{farmMax:farmMaxNow()}).then(function(F){
+    var np=F.newProducts||[];if(!np.length)return res;
+    var links=[];
+    np.forEach(function(p){
+      var m=INV.find(function(x){return x.posPid===p.id})||INV.find(function(x){return x.name===p.name});
+      if(m){links.push({id:p.id,farmId:m.id});res.linked++;return}
+      var n=newInvItem(p,'منتج جديد من الكاشير (تلقائي)');res.added.push(n);links.push({id:p.id,farmId:n.id});
+    });
+    if(res.added.length){
+      try{backupNow('منتجات_الكاشير')}catch(e){}
+      res.added.forEach(function(n){INV.push(n)});sv(K.inv,INV);refreshUI();
+      if(SETTINGS.githubToken&&typeof pushToGitHub==='function'&&!PL_TEST)setTimeout(function(){pushToGitHub(true)},2000);
+    }
+    var rows=res.added.map(function(n){return listRow(n,F)});
+    return call('ack',{products:links}).catch(function(e){console.warn('🌱 لم يُعلَّم في الكاشير — سيُربط بدون تكرار في المرة القادمة',e)})
+      .then(function(){return announce(rows)}).then(function(r){res.list=r;return res});
+  }).catch(function(e){console.warn('🌱 فحص المنتجات الجديدة:',e.message);if(manual===true)alert('❌ '+e.message);return res})
+    .then(function(r){autoBusy=false;return r});
+}
+/* ── 🔄 الاستلام التلقائي: ما وافق عليه المدير يُحفظ هنا بدون تأكيد ثانٍ ──
+   نسخة احتياطية قبل كل حفظ · لا تكرار (posId) · أي تكرار/مستلمة سابقاً = لا يُحفظ شيء من الدفعة + شريط أحمر للمراجعة اليدوية */
+var syncBusy=false;
+function autoOn(){return cfg().auto!==false}
+function setAuto(v){var c=cfg();c.auto=!!v;setCfg(c)}
+function alertBar(t){var el=document.getElementById('pl-alert');if(!t){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='pl-alert';el.className='pl-alert';document.body.appendChild(el)}
+  el.innerHTML='<span>'+h(t)+'</span><br><button class="pl-btn pl-gh" id="pl-al-v">🔎 عرض ومراجعة</button><button class="pl-btn pl-gh" id="pl-al-x">إخفاء</button>';
+  el.querySelector('#pl-al-v').onclick=function(){receive()};el.querySelector('#pl-al-x').onclick=function(){el.remove()}}
+// التجربة فقط: إذا منع المتصفح فتح نافذة الجسر عند الفتح، زر واحد يفتحها ويستلم ما ينتظر
+function connectBar(){if(document.getElementById('pl-conn'))return;var el=document.createElement('div');el.id='pl-conn';el.className='pl-alert';el.style.background='#1b5e20';
+  el.innerHTML='<span>🔗 يوجد اتصال بالكاشير التجريبي لم يُفتح (المتصفح منع النافذة). اضغط ليستلم ما وافقت عليه تلقائياً.</span><br><button class="pl-btn pl-gh" id="pl-conn-go">🔗 اتصال واستلام</button>';
+  el.querySelector('#pl-conn-go').onclick=function(){el.remove();autoSync(true)};document.body.appendChild(el)}
+// شريط التقدم أعلى الصفحة. 'run' = يمنع الضغط على البرنامج أثناء الحفظ · 'info' = تنبيه قبل البدء · 'done' = يختفي بعد ثوانٍ
+var progT=null;
+function progressBar(t,kind){clearTimeout(progT);var el=document.getElementById('pl-prog'),bl=document.getElementById('pl-block');
+  if(!t){if(el)el.remove();if(bl)bl.remove();return}
+  if(!el){el=document.createElement('div');el.id='pl-prog';el.className='pl-prog';document.body.appendChild(el)}
+  el.textContent=t;el.style.background=kind==='done'?'#1b5e20':'#0d47a1';
+  if(kind==='run'||kind==='info'){if(!bl){bl=document.createElement('div');bl.id='pl-block';bl.className='pl-block';bl.title='جارٍ النقل من الكاشير — انتظر لحظة';document.body.appendChild(bl)}}
+  else if(bl)bl.remove();
+  if(kind==='done')progT=setTimeout(function(){progressBar(null)},6000);
+}
+function plToast(t){var el=document.createElement('div');el.className='pl-toast';el.textContent=t;document.body.appendChild(el);setTimeout(function(){el.remove()},8000)}
+function autoSync(manual){
+  if(syncBusy||!enabled())return Promise.resolve(null);
+  if(isDemo()&&!manual&&!(bw&&!bw.closed))return Promise.resolve(null); // التجربة: يعمل عندما تكون نافذة الجسر مفتوحة
+  if(document.querySelector('.pl-ov:not([data-pl])'))return Promise.resolve(null); // لا يتدخل أثناء استلام يدوي أو مراجعة
+  syncBusy=true;var out={};
+  return autoProducts(manual).then(function(pr){out.products=pr;
+    if(!autoOn()||document.querySelector('.pl-ov:not([data-pl])'))return out;
+    var c=cfg(),pre=c.pendUnack?call('unack',c.pendUnack).then(function(){delete c.pendUnack;setCfg(c)}):Promise.resolve();
+    return pre.then(function(){return call('feed',{farmMax:farmMaxNow()})}).then(function(F){
+      var F2={};for(var k in F)F2[k]=F[k];F2.newProducts=[]; // المنتجات عولجت أعلاه
+      var P=buildPlan(F2),nA=P.already.sales.length+P.already.expenses.length;
+      if(P.dups.length||nA){out.conflict={dups:P.dups.map(function(d){return d.inv}),already:nA};
+        progressBar(null);alertBar('⛔ الاستلام التلقائي توقّف — '+(P.dups.length?'رقم فاتورة مكرر: '+P.dups.map(function(d){return d.inv}).join('، '):'')+(P.dups.length&&nA?' · ':'')+(nA?nA+' مستلمة سابقاً':'')+'. لم يُحفظ شيء من هذه الدفعة.');
+        return out}
+      alertBar(null);
+      if(!P.sales.length&&!P.exps.length&&!P.pay.length&&!P.voids.length&&!P.purges.length){
+        if(P.ackPaidOnly.length||P.voidAck.length)return call('ack',{paid:P.ackPaidOnly,voids:P.voidAck.map(function(v){return {kind:v.kind,id:v.id}})}).then(function(){return out});
+        return out}
+      var nW=P.sales.length+P.exps.length+P.pay.length+P.voids.length+P.purges.length;
+      progressBar('📥 يوجد '+nW+' عملية بانتظار النقل من الكاشير — يبدأ النقل الآن…','info');
+      return new Promise(function(r){setTimeout(r,1200)}).then(function(){return apply(P,F2,{auto:true})}).then(function(r){out.received=r;if(r){var c2=cfg();c2.lastAuto={at:Date.now(),msg:r.msg};setCfg(c2)}return out});
+    });
+  }).catch(function(e){progressBar(null);console.warn('🔄 الاستلام التلقائي:',e.message);if(manual===true)alert('❌ '+e.message);else if(manual==='boot'&&isDemo())connectBar();return out})
+    .then(function(r){syncBusy=false;if(manual!==false||Date.now()-recLast>60000||(r&&(r.received||r.conflict)))reconSoon(r&&r.received?2500:1000);return r});
+}
+// عند فتح البرنامج: يستلم كل ما وافق عليه المدير وينتظر (لا مدة انتهاء — يبقى «موافق عليه» في الكاشير حتى يُستلم)
+setTimeout(function(){autoSync('boot')},4000);
+setInterval(function(){autoSync(false)},AUTO_MIN*60000);
+window.addEventListener('focus',function(){autoSync(false)});
+
+/* ── 🔍 فحص المطابقة بين الكاشير والمزرعة (قراءة فقط من الطرفين — لا يصلّح شيئاً تلقائياً) ──
+   يعمل: عند الفتح، بعد كل استلام/تراجع، بعد أي حفظ في المزرعة (مبيعات/مصروفات/كاش)، كل 5 دقائق، وبالزر.
+   يقارن كل ما استلمته المزرعة من الكاشير: موجود في الطرفين، الرقم، المبلغ، الأصناف (العدد × السعر)، التاريخ،
+   طريقة الدفع (نقداً=نقد، كي نت=ومض، رابط=تحويل، معلق)، الإلغاء والحذف، الزائد في المزرعة، والعدّاد.
+   فرق جديد ← تنبيه تيليجرام مرة واحدة فقط لكل فرق. */
+function recLoad(){try{return JSON.parse(localStorage.getItem(PL_REC)||'null')||{}}catch(e){return {}}}
+function recSave(x){try{localStorage.setItem(PL_REC,JSON.stringify(x))}catch(e){}}
+function reconCompare(D){
+  var out=[],info=[],gotS={},gotE={},sumS=0,sumE=0,nS=0,nE=0;
+  function add(kind,no,field,pos,farm,key){out.push({k:key||(kind+'|'+no+'|'+field),kind:kind,no:no,field:field,pos:pos==null?'—':String(pos),farm:farm==null?'—':String(farm)})}
+  function f3(n){return r3(n).toFixed(3)}
+  function rowsOf(L,id){return L.filter(function(r){return r.posId===id})}
+  var oldCli=[],lostS=[];
+  (D.sales||[]).forEach(function(s){gotS[s.id]=1;var R=rowsOf(SALES,s.id),lbl='#'+s.no,byNo=false;
+    if(!R.length&&!s.purge){R=saleRows(s.id,s.no);if(R.length){byNo=true;lostS.push(s.no)}}
+    if(s.purge){if(R.length)info.push('🗑️ '+lbl+' محذوفة نهائياً في الكاشير — تُحذف هنا في الاستلام القادم');return}
+    if(!R.length){add('sale',lbl,'غير موجودة في المزرعة',f3(s.total)+(s.void?' (ملغاة)':''),'لا يوجد');return}
+    var inv=invOf(s.no),bad=R.filter(function(r){return r.invNum!==inv});
+    if(bad.length)add('sale',lbl,'رقم الفاتورة',inv,bad.map(function(r){return r.invNum}).join('، '));
+    var dup=byNo?[]:SALES.filter(function(r){return r.invNum===inv&&r.posId!==s.id});
+    if(dup.length)add('sale',lbl,'رقم مكرر في المزرعة',inv+' (فاتورة الكاشير)',dup.length+' سطر آخر بنفس الرقم'+(dup[0].posId?' من فاتورة كاشير أخرى':' مُدخل يدوياً'));
+    var fv=R.every(function(r){return r.posVoid||(+r.total||0)===0});
+    if(s.void){if(s.farmVoid!=='done'){info.push('❌ '+lbl+' ملغاة في الكاشير — تُلغى هنا في الاستلام القادم');return}
+      if(!fv)add('sale',lbl,'الإلغاء','❌ ملغاة','غير ملغاة ('+f3(R.reduce(function(a,r){return a+(+r.total||0)},0))+')');return}
+    if(R.some(function(r){return r.posVoid}))add('sale',lbl,'الإلغاء','غير ملغاة','❌ ملغاة في المزرعة');
+    nS++;sumS+=+s.total||0;
+    var ft=r3(R.reduce(function(a,r){return a+(+r.total||0)},0));if(ft!==r3(s.total))add('sale',lbl,'المبلغ',f3(s.total),f3(ft));
+    var dd=R.filter(function(r){return r.date!==s.day});if(dd.length)add('sale',lbl,'التاريخ',s.day,dd[0].date);
+    if(s.farmPend&&!(s.status==='pending'||s.pay==='آجل'))info.push('💰 '+lbl+' دُفعت في الكاشير — تُعلَّم مدفوعة هنا في الاستلام القادم');
+    else{var ep=payOf(s),pp=R.filter(function(r){return r.payment!==ep});if(pp.length)add('sale',lbl,'طريقة الدفع',(s.status==='pending'||s.pay==='آجل')?'معلق ('+s.pay+')':s.pay+' = '+ep,pp[0].payment)}
+    function ms(L){return L.map(function(x){return x[0]+' '+x[1]+'×'+f3(x[2])}).sort().join(' | ')}
+    var pi=ms((s.items||[]).map(function(i){return [i.name,+i.qty||0,i.price]})),fi=ms(R.map(function(r){return [r.product,+r.qty||0,r.price]}));
+    if(pi!==fi&&!byNo)add('sale',lbl,'الأصناف (العدد × السعر)',pi,fi);
+    // اسم الزبون يطابق طريقة الدفع (نقدا/ومض) — للمستلمة بعد هذه الميزة فقط؛ القديمة تُذكر ولا تُعدَّل
+    var pay0=R[0].payment;if(pay0!=='معلق'){var ec=cliOf(pay0),bc=R.filter(function(r){return (r.client||'')!==ec});
+      if(bc.length){if(R[0].posCli)add('sale',lbl,'اسم الزبون',ec+' (حسب الدفع '+pay0+')',bc[0].client||'فارغ');else oldCli.push(s.no)}}
+  });
+  var lostE=0;
+  (D.expenses||[]).forEach(function(e){gotE[e.id]=1;var R=rowsOf(EXP,e.id);if(!R.length&&!e.purge){R=expRows(e.id,e,true);if(R.length)lostE++}var lbl='مصروف '+e.date+' · '+(e.desc||'')+' ('+f3(e.amount)+')';
+    if(e.purge){if(R.length)info.push('🗑️ '+lbl+' محذوف نهائياً في الكاشير — يُحذف هنا في الاستلام القادم');return}
+    if(!R.length){add('exp',lbl,'غير موجود في المزرعة',f3(e.amount),'لا يوجد','exp|'+e.id+'|missing');return}
+    if(R.length>1)add('exp',lbl,'مكرر في المزرعة','1',R.length,'exp|'+e.id+'|dup');
+    var fv=R.every(function(r){return r.posVoid||(+r.amount||0)===0});
+    if(e.void){if(e.farmVoid!=='done'){info.push('❌ '+lbl+' ملغى في الكاشير — يُلغى هنا في الاستلام القادم');return}
+      if(!fv)add('exp',lbl,'الإلغاء','❌ ملغى','غير ملغى','exp|'+e.id+'|void');return}
+    if(R.some(function(r){return r.posVoid}))add('exp',lbl,'الإلغاء','غير ملغى','❌ ملغى في المزرعة','exp|'+e.id+'|void2');
+    nE++;sumE+=+e.amount||0;
+    var fa=r3(R.reduce(function(a,r){return a+(+r.amount||0)},0));if(fa!==r3(e.amount))add('exp',lbl,'المبلغ',f3(e.amount),f3(fa),'exp|'+e.id+'|amount');
+    if(R[0].date!==e.date)add('exp',lbl,'التاريخ',e.date,R[0].date,'exp|'+e.id+'|date');
+    // مصدر الدفع: كي نت = ومض، نقداً = نقدا. المصروف القديم (قبل 9 ديسمبر، بدون طريقة دفع في الكاشير) = نقداً، ويُقبل «مزرعة (عام)» لأنه دخل هكذا قبل التعديل
+    var es=EXPSRC[e.pay]||'نقدا',ok=R[0].source===es||(!e.pay&&R[0].source==='مزرعة');
+    if(!ok)add('exp',lbl,'مصدر الدفع',(e.pay||'نقداً')+' = '+es,R[0].source||'—','exp|'+e.id+'|src');
+  });
+  // الزائد هنا: سطر جاء من الكاشير (posId) والكاشير لا يعرف أنه استُلم (حُذف أو أُرجع أو لم يُعلَّم مستلماً)
+  var xs={};SALES.forEach(function(r){if(r.posId&&!gotS[r.posId]){var o=xs[r.posId]=xs[r.posId]||{no:r.posNo,inv:r.invNum,t:0,v:r.posVoid};o.t+=+r.total||0}});
+  Object.keys(xs).forEach(function(id){var o=xs[id];add('sale','#'+(o.no||o.inv),'موجودة في المزرعة فقط','غير مستلمة/غير موجودة في الكاشير',o.inv+' = '+f3(o.t)+(o.v?' (ملغاة)':''),'xsale|'+id)});
+  EXP.forEach(function(r){if(r.posId&&!gotE[r.posId])add('exp','مصروف '+r.date+' · '+(r.desc||''),'موجود في المزرعة فقط','غير مستلم/غير موجود في الكاشير',f3(r.amount),'xexp|'+r.posId)});
+  if(lostS.length||lostE)info.push('🔗 فقدت علامة الربط بعد تعديل يدوي هنا، فقورنت بالرقم/التاريخ والمبلغ والوصف (ليست فرقاً): '+(lostS.length?lostS.length+' فاتورة ('+lostS.sort(function(a,b){return a-b}).map(function(n){return '#'+n}).join('، ')+')':'')+(lostS.length&&lostE?' و':'')+(lostE?lostE+' مصروف':''));
+  if(oldCli.length)info.push('📝 فواتير استُلمت قبل قاعدة «اسم الزبون = نقدا/ومض» وما زال الاسم فيها لا يطابق الدفع (لم تُعدَّل): '+oldCli.sort(function(a,b){return a-b}).map(function(n){return '#'+n}).join('، '));
+  var fm=farmMaxNow();if(fm>(D.counter||0))add('meta','العدّاد','رقم الفاتورة','آخر رقم في الكاشير '+(D.counter||0),'أكبر رقم في المزرعة '+fm,'meta|counter');
+  if(D.pendingSales||D.pendingExpenses)info.push('📥 بانتظار النقل (موافق عليها ولم تُستلم بعد): '+(D.pendingSales||0)+' فاتورة و'+(D.pendingExpenses||0)+' مصروف — ليست فرقاً');
+  return {at:Date.now(),oldCli:oldCli,diffs:out,info:info,nS:nS,nE:nE,sumS:r3(sumS),sumE:r3(sumE),counter:D.counter||0};
+}
+var recBusy=false,recT=null,recLast=0;
+function reconSoon(ms){clearTimeout(recT);recT=setTimeout(function(){reconRun(false)},ms||4000)}
+function reconRun(show){
+  if(!enabled())return Promise.resolve(null);
+  if(isDemo()&&!show&&!(bw&&!bw.closed))return Promise.resolve(null); // التجربة: فقط عندما تكون نافذة الجسر مفتوحة
+  if(recBusy){if(show)plToast('🔍 الفحص يعمل الآن…');return Promise.resolve(null)}
+  recBusy=true;
+  return call('recon').then(function(D){
+    var r=reconCompare(D),prev=recLoad(),sent=prev.sent||{},now={},fresh=[];
+    r.diffs.forEach(function(d){now[d.k]=1;if(!sent[d.k])fresh.push(d)});
+    r.sent=now; // ما زال موجوداً لا يُرسل مرة ثانية؛ إذا اختفى ثم رجع يُرسل من جديد
+    var keep=prev.sent||{};recSave(r);recLast=Date.now();recBadge(r);
+    if(fresh.length)call('recon-alert',{total:r.diffs.length,lines:fresh.map(function(d){return d.no+' — '+d.field+': الكاشير '+d.pos+' · المزرعة '+d.farm})})
+      .catch(function(e){var x=recLoad();x.sent=keep;fresh.forEach(function(d){delete x.sent[d.k]});recSave(x);console.warn('🔍 تنبيه المطابقة:',e.message)}); // لم يُرسل ← يُعاد في الفحص القادم
+    if(show)reconShow(r);
+    return r;
+  }).catch(function(e){console.warn('🔍 فحص المطابقة:',e.message);if(show)alert('❌ تعذّر فحص المطابقة: '+e.message);return null})
+    .then(function(r){recBusy=false;return r});
+}
+function recBadge(r){r=r||recLoad();var el=document.getElementById('pl-rec');if(!r||!r.at){if(el)el.remove();return}
+  if(!el){el=document.createElement('button');el.id='pl-rec';el.className='pl-rec';el.style.cssText='position:fixed;left:14px;bottom:62px;z-index:9000;color:#fff;border:0;border-radius:20px;padding:7px 13px;font:700 13px Tajawal,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';el.onclick=function(){reconShow(recLoad())};document.body.appendChild(el)}
+  var n=(r.diffs||[]).length,t=new Date(r.at).toLocaleTimeString('ar-KW',{hour:'2-digit',minute:'2-digit'});
+  el.textContent=n?'⚠️ يوجد فرق ('+n+')':'✅ متطابق · '+t;el.style.background=n?'#c62828':'#2e7d32';el.title='🔍 فحص المطابقة مع الكاشير — آخر فحص '+new Date(r.at).toLocaleString('ar-KW')}
+function reconShow(r){if(!r||!r.at)return reconRun(true);
+  var n=(r.diffs||[]).length;closeAll();
+  var o=modal('<h3>🔍 فحص المطابقة — الكاشير والمزرعة</h3>'
+   +(n?'<div class="pl-warn" style="background:#fdecea;color:#c62828">⚠️ يوجد '+n+' فرق — لم يُصلَّح شيء تلقائياً</div>':'<div class="pl-warn" style="background:#e8f5e9;color:#1b5e20">✅ متطابقان</div>')
+   +'<p class="pl-note">آخر فحص: '+h(new Date(r.at).toLocaleString('ar-KW'))+' — فواتير مستلمة: '+r.nS+' ('+r3(r.sumS).toFixed(3)+' د.ك) · مصروفات: '+r.nE+' ('+r3(r.sumE).toFixed(3)+' د.ك) · عدّاد الكاشير: '+r.counter+'</p>'
+   +(n?'<div style="max-height:46vh;overflow:auto"><table class="pl-tbl" style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>الرقم</th><th>الفرق</th><th>في الكاشير</th><th>في المزرعة</th></tr>'
+     +r.diffs.map(function(d){return '<tr><td>'+h(d.no)+'</td><td><b>'+h(d.field)+'</b></td><td>'+h(d.pos)+'</td><td style="color:#c62828">'+h(d.farm)+'</td></tr>'}).join('')+'</table></div>':'')
+   +((r.info||[]).length?'<p class="pl-note">'+r.info.map(h).join('<br>')+'</p>':'')
+   +'<button class="pl-btn pl-pri" id="pl-rc-go">🔍 فحص الآن</button><button class="pl-btn pl-gh" id="pl-rc-x">إغلاق</button>');
+  o.querySelectorAll('td,th').forEach(function(c){c.style.border='1px solid #ddd';c.style.padding='4px 6px';c.style.textAlign='right'});
+  o.querySelector('#pl-rc-x').onclick=closeAll;o.querySelector('#pl-rc-go').onclick=function(){closeAll();reconRun(true)};
+}
+// أي حفظ في المزرعة نفسها (مبيعات، مصروفات، كاش — حتى تعديل يدوي لفاتورة من الكاشير) ← فحص بعد ثوانٍ
+(function(){var P=Storage.prototype,o=P.setItem;if(o.__plRec)return;var ks=[K.sales,K.exp,K.cash];
+  var w=function(k,v){var r=o.apply(this,arguments);try{if(this===localStorage&&!recBusy){k=String(k);if(ks.some(function(x){return k===x||k.slice(-x.length-1)==='_'+x}))reconSoon(5000)}}catch(e){}return r};w.__plRec=1;P.setItem=w})(); // sv() في المزرعة const — نراقب الحفظ في التخزين نفسه
+setTimeout(function(){recBadge()},1500);
+
+/* ── 🧾 تصحيح اسم العميل لفواتير ديسمبر 2026 فقط (طلب المستخدم 10 ديسمبر): مرة واحدة، بنسخة احتياطية وتأكيد ──
+   فقط فواتير ديسمبر التي اسمها فارغ ودفعها نقد/نقدا/ومض/تحويل ← «نقدا» أو «ومض». لا يغيّر أي مبلغ أو دفع أو تاريخ، ولا الأشهر الأخرى. */
+var FIXM='2026-12';
+function decCands(){return SALES.filter(function(s){return (s.date||'').slice(0,7)===FIXM&&!(s.client||'').trim()&&!s.posVoid&&['نقد','نقدا','ومض','تحويل'].indexOf(s.payment)>=0})}
+function fixDecNames(){var L=decCands();if(!L.length)return alert('✅ لا توجد فواتير في ديسمبر بدون اسم عميل');
+  var c={نقدا:0,ومض:0},t={نقدا:0,ومض:0},nos={};L.forEach(function(s){var k=cliOf(s.payment);c[k]++;t[k]+=+s.total||0;nos[s.invNum]=1});
+  if(!confirm('تصحيح اسم العميل لفواتير ديسمبر فقط؟\n\n'+Object.keys(nos).length+' فاتورة ('+L.length+' سطر):\n• «نقدا»: '+c['نقدا']+' سطر = '+r3(t['نقدا']).toFixed(3)+'\n• «ومض»: '+c['ومض']+' سطر = '+r3(t['ومض']).toFixed(3)+'\n\nيتغير الاسم فقط — المبالغ والدفع والتواريخ كما هي. تُنزَّل نسخة احتياطية أولاً.'))return;
+  try{backupNow('قبل_تصحيح_أسماء_ديسمبر')}catch(e){if(!confirm('تعذّر تنزيل النسخة الاحتياطية. متابعة؟'))return}
+  var log=[];L.forEach(function(s){var k=cliOf(s.payment);log.push({id:s.id,client:s.client||''});s.client=k;if(s.posId)s.posCli=1});
+  try{localStorage.setItem('ps3_poslink_decfix',JSON.stringify({at:Date.now(),rows:log}))}catch(e){}
+  sv(K.sales,SALES);refreshUI();
+  if(SETTINGS.githubToken&&typeof pushToGitHub==='function'&&!PL_TEST)setTimeout(function(){pushToGitHub(true)},2000);
+  closeAll();alert('✅ تم تصحيح اسم العميل في '+L.length+' سطر من ديسمبر. «بيع نقداً / بيع ومض» في تحليل الشهر صارت تشملها.')}
+
+/* ── التراجع عن آخر استلام ── */
+function undo(){
+  var U=lastInfo();if(!U)return alert('لا يوجد استلام للتراجع عنه');
+  if(!confirm('التراجع عن آخر استلام ('+new Date(U.at).toLocaleString('ar-KW')+')؟\n\nسيُحذف من هنا: '+U.sales.length+' سطر مبيعات، '+U.exps.length+' مصروف، '+U.invAdded.length+' منتج أُضيف للمخزون، وتعود الكميات والدفع كما كانت.\nوفي الكاشير تعود «🆕 بانتظار قرارك» (تحتاج موافقة جديدة حتى لا تُستلم تلقائياً مرة أخرى).'))return;
+  try{backupNow('التراجع')}catch(e){}
+  var sIds={},eIds={},cIds={};U.sales.forEach(function(i){sIds[i]=1});U.exps.forEach(function(i){eIds[i]=1});U.cash.forEach(function(i){cIds[i]=1});
+  SALES.filter(function(s){return sIds[s.id]}).forEach(function(s){if(typeof removeSaleWallet==='function')removeSaleWallet(s.id)});
+  EXP.filter(function(e){return eIds[e.id]}).forEach(function(e){if(typeof removeExpenseWallet==='function')removeExpenseWallet(e.id)});
+  SALES=SALES.filter(function(s){return !sIds[s.id]});EXP=EXP.filter(function(e){return !eIds[e.id]});CASH=CASH.filter(function(c){return !cIds[c.id]});
+  U.invDec.forEach(function(d){var p=INV.find(function(x){return x.id===d.id});if(p)p.remaining=(p.remaining||0)+d.q});
+  U.payRev.forEach(function(r){var s=SALES.find(function(x){return x.id===r.id});if(!s)return;s.payment=r.pay;if(r.client!==undefined){s.client=r.client;s.notes=r.notes}var c=CASH.find(function(z){return z.id===s.cashId});if(c&&r.cashPay!=null)c.payment=r.cashPay;if(typeof syncSaleWallet==='function')syncSaleWallet(s)});
+  var keep=[];U.invAdded.forEach(function(id){if(SALES.some(function(s){return s.invItemId===id}))keep.push(id)});
+  INV=INV.filter(function(p){return U.invAdded.indexOf(p.id)<0||keep.indexOf(p.id)>=0});
+  sv(K.inv,INV);sv(K.sales,SALES);sv(K.cash,CASH);sv(K.exp,EXP);localStorage.removeItem(PL_LAST);refreshUI();
+  var un={sales:U.ack.sales,paid:U.ack.paid,expenses:U.ack.expenses,products:U.ack.products.filter(function(x){return U.invAdded.indexOf(x.farmId)>=0&&keep.indexOf(x.farmId)<0}).map(function(x){return {id:x.id}})};
+  busy('جاري إرجاعها في الكاشير');
+  call('unack',un).then(function(){closeAll();reconSoon(2000);alert('↩️ تم التراجع هنا وفي الكاشير.\nفي الكاشير عادت «🆕 بانتظار قرارك» — وافق عليها مرة أخرى إذا أردت استلامها.')},function(err){var c=cfg();c.pendUnack=un;setCfg(c);closeAll();
+    alert('↩️ تم التراجع هنا.\n⚠️ لم يتم الإرجاع في الكاشير ('+err.message+') — سيُعاد تلقائياً عند الضغط على «📥 استلام من الكاشير» القادم.')});
+}
+
+var fab=document.createElement('button');fab.className='pl-fab';fab.textContent='🔗 الكاشير';fab.onclick=panel;document.body.appendChild(fab);
+if(PL_TEST){var tb=document.createElement('div');tb.className='pl-test';tb.textContent='🧪 نسخة تجربة لربط الكاشير — بيانات منفصلة عن البرنامج الحقيقي، والرفع للسحابة والتنبيهات متوقفة';document.body.appendChild(tb)}
+window.POSLINK={fixDecNames:fixDecNames,decCands:decCands,cliOf:cliOf,recon:reconRun,reconCompare:reconCompare,receive:receive,undo:undo,panel:panel,call:call,buildPlan:buildPlan,autoProducts:autoProducts,listHtml:listHtml,autoSync:autoSync,setAuto:setAuto,autoOn:autoOn};
+})();
+</script>
 </body>
 </html>

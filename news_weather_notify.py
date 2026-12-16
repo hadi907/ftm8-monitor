@@ -196,6 +196,10 @@ def fetch_titles(src, limit):
         for item in items[:limit*6]:
             t = (item.findtext("title") or
                  item.findtext("{http://www.w3.org/2005/Atom}title") or "").strip()
+            # عنوان نظيف: أول سطر فقط وبحد أقصى 160 حرف (منشورات فيسبوك تأتي بنص طويل)
+            t = t.splitlines()[0].strip() if t else ""
+            if len(t) > 160:
+                t = t[:157].rstrip() + "…"
             if not t:
                 continue
             dt = _parse_date(item)
@@ -314,12 +318,44 @@ def get_news():
 
     return "📰 *أبرز الأخبار*\n" + "\n".join(sections)
 
-def send_telegram(message: str):
+TELEGRAM_LIMIT = 3900  # حد تيليغرام 4096 حرف — نترك هامش أمان
+
+def _split_message(message: str):
+    """يقسم الرسالة إلى أجزاء أقل من حد تيليغرام دون قطع السطر."""
+    parts, current = [], ""
+    for line in message.split("\n"):
+        while len(line) > TELEGRAM_LIMIT:
+            if current:
+                parts.append(current); current = ""
+            parts.append(line[:TELEGRAM_LIMIT]); line = line[TELEGRAM_LIMIT:]
+        if len(current) + len(line) + 1 > TELEGRAM_LIMIT:
+            parts.append(current); current = line
+        else:
+            current = f"{current}\n{line}" if current else line
+    if current:
+        parts.append(current)
+    return parts
+
+def _send_one(text: str) -> bool:
     url  = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-    data = {"chat_id": TELEGRAM_CHAT_ID, "text": message, "parse_mode": "Markdown"}
+    data = {"chat_id": TELEGRAM_CHAT_ID, "text": text, "parse_mode": "Markdown"}
     r = requests.post(url, json=data, timeout=15)
     print(f"Telegram: {r.status_code} | {r.text[:200]}")
+    if r.status_code == 400:
+        # لو التنسيق خرب بسبب رمز في عنوان خبر، نرسل نفس النص بدون تنسيق
+        data.pop("parse_mode")
+        r = requests.post(url, json=data, timeout=15)
+        print(f"Telegram (بدون تنسيق): {r.status_code} | {r.text[:200]}")
     return r.status_code == 200
+
+def send_telegram(message: str):
+    parts = _split_message(message)
+    ok = True
+    for i, part in enumerate(parts, 1):
+        print(f"إرسال الجزء {i}/{len(parts)} ({len(part)} حرف)")
+        ok = _send_one(part) and ok
+        time.sleep(1)
+    return ok
 
 def main():
     kuwait_tz = timezone(timedelta(hours=3))

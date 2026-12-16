@@ -4,6 +4,7 @@ import requests
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
+from email.utils import parsedate_to_datetime
 
 # ─── الإعدادات ────────────────────────────────────────────────
 OWM_API_KEY       = os.environ.get("OWM_API_KEY", "").strip()
@@ -13,6 +14,10 @@ TELEGRAM_CHAT_ID  = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 # نفس المصدر ما يساهم بأكثر من هالعدد في أول تمريرة (تنويع)
 # لو ما اكتمل العدد المطلوب، نعوّض الناقص من أي مصدر بدون تكرار نفس العنوان
 MAX_PER_SOURCE = 2
+
+# أقصى عمر للخبر (بالساعات) — أي خبر أقدم من يومين يُستبعد
+MAX_AGE_HOURS = 48
+KUWAIT_TZ = timezone(timedelta(hours=3))
 
 CITIES = [
     {"name": "الأحمدي", "q_owm": "Al Ahmadi,KW",  "q_wttr": "Al-Ahmadi"},
@@ -46,6 +51,9 @@ NEWS_SOURCES = [
     {"name": "تقنية",            "url": "https://news.google.com/rss/search?q=تقنية+ذكاء+اصطناعي&hl=ar&gl=KW&ceid=KW:ar",         "cat": "tech",    "lang": "ar"},
     # 🤖 الذكاء الاصطناعي (أحدث الأخبار — آخر 24 ساعة)
     {"name": "ذكاء اصطناعي",     "url": "https://news.google.com/rss/search?q=الذكاء+الاصطناعي+when:1d&hl=ar&gl=KW&ceid=KW:ar",     "cat": "ai",      "lang": "ar"},
+    # ✨ جديد كلود
+    {"name": "كلود",             "url": "https://news.google.com/rss/search?q=كلود+أنثروبيك&hl=ar&gl=KW&ceid=KW:ar",               "cat": "claude",  "lang": "ar"},
+    {"name": "Claude News",      "url": "https://news.google.com/rss/search?q=Anthropic+Claude&hl=en-US&gl=US&ceid=US:en",         "cat": "claude",  "lang": "en"},
     {"name": "AI News",          "url": "https://news.google.com/rss/search?q=artificial+intelligence+when:1d&hl=en-US&gl=US&ceid=US:en", "cat": "ai", "lang": "en"},
 ]
 
@@ -152,20 +160,66 @@ def get_weather():
     return "\n".join(lines)
 
 # ─── جلب الأخبار ─────────────────────────────────────────────
+def _parse_date(item):
+    """يقرأ تاريخ نشر الخبر من RSS (pubDate) أو Atom (published/updated)."""
+    raw = (item.findtext("pubDate") or
+           item.findtext("{http://purl.org/dc/elements/1.1/}date") or
+           item.findtext("{http://www.w3.org/2005/Atom}published") or
+           item.findtext("{http://www.w3.org/2005/Atom}updated") or "").strip()
+    if not raw:
+        return None
+    try:
+        dt = parsedate_to_datetime(raw)
+    except Exception:
+        try:
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except Exception:
+            return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt
+
+def _with_recent_filter(url):
+    """يضيف when:2d لروابط Google News حتى ترجع أخبار آخر يومين فقط."""
+    if "news.google.com" in url and "when:" not in url:
+        return url.replace("&hl=", "+when:2d&hl=", 1)
+    return url
+
 def fetch_titles(src, limit):
     titles = []
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=MAX_AGE_HOURS)
     try:
-        r = requests.get(src["url"], timeout=10, headers={"User-Agent": "Mozilla/5.0"})
+        r = requests.get(_with_recent_filter(src["url"]), timeout=10,
+                         headers={"User-Agent": "Mozilla/5.0"})
         root = ET.fromstring(r.content)
-        for item in root.findall(".//item")[:limit*2]:
-            t = item.findtext("title","").strip()
-            if t:
-                titles.append((src["name"], t, src.get("lang", "ar")))
+        items = root.findall(".//item") or root.findall(".//{http://www.w3.org/2005/Atom}entry")
+        for item in items[:limit*6]:
+            t = (item.findtext("title") or
+                 item.findtext("{http://www.w3.org/2005/Atom}title") or "").strip()
+            if not t:
+                continue
+            dt = _parse_date(item)
+            # بدون تاريخ أو أقدم من يومين ← يُستبعد
+            if dt is None or dt < cutoff or dt > datetime.now(timezone.utc) + timedelta(hours=3):
+                continue
+            # اسم الناشر الحقيقي (أخبار جوجل تضعه في <source> وفي آخر العنوان)
+            publisher = (item.findtext("source") or "").strip()
+            if publisher and t.endswith(" - " + publisher):
+                t = t[: -len(" - " + publisher)].strip()
+            titles.append((publisher or src["name"], t, src.get("lang", "ar"), dt))
             if len(titles) >= limit:
                 break
     except Exception:
         pass
+    # الأحدث أولاً
+    titles.sort(key=lambda x: x[3], reverse=True)
     return titles
+
+def _date_label(dt, src=""):
+    """يرجع المصدر وتاريخ الخبر بتوقيت الكويت مثل: اليوم السابع — 16/12 09:30"""
+    d = dt.astimezone(KUWAIT_TZ).strftime("%d/%m %H:%M")
+    src = src.replace("_", " ").replace("*", "").strip()
+    return f"{src} — {d}" if src else d
 
 def get_news():
     seen = set()
@@ -176,7 +230,7 @@ def get_news():
         items = []
         counts = {}
 
-        def try_add(name, title, lang, respect_cap):
+        def try_add(name, title, lang, dt, respect_cap):
             key = title[:30]
             if key in seen:
                 return False
@@ -184,50 +238,51 @@ def get_news():
                 return False
             seen.add(key)
             counts[name] = counts.get(name, 0) + 1
-            items.append((name, title, lang))
+            items.append((name, title, lang, dt))
             return True
 
         for s in cat_sources:
-            for name, title, lang in fetched[s["name"]]:
+            for name, title, lang, dt in fetched[s["name"]]:
                 if len(items) >= target_count:
                     break
-                try_add(name, title, lang, respect_cap=True)
+                try_add(name, title, lang, dt, respect_cap=True)
             if len(items) >= target_count:
                 break
 
         if len(items) < target_count:
             for s in cat_sources:
-                for name, title, lang in fetched[s["name"]]:
+                for name, title, lang, dt in fetched[s["name"]]:
                     if len(items) >= target_count:
                         break
-                    try_add(name, title, lang, respect_cap=False)
+                    try_add(name, title, lang, dt, respect_cap=False)
                 if len(items) >= target_count:
                     break
 
+        items.sort(key=lambda x: x[3], reverse=True)
         return items
 
     kw_sources = [s for s in NEWS_SOURCES if s["cat"] == "kw"]
     kw_items = collect_section(kw_sources, 5, 15)
     if kw_items:
         lines = ["\n🇰🇼 *أخبار الكويت*"]
-        for i, (src, title, lang) in enumerate(kw_items[:15], 1):
-            lines.append(f"{i}. {title} _{src}_")
+        for i, (src, title, lang, dt) in enumerate(kw_items[:15], 1):
+            lines.append(f"{i}. {title} _({_date_label(dt, src)})_")
         sections.append("\n".join(lines))
 
     kw_en_sources = [s for s in NEWS_SOURCES if s["cat"] == "kw_en"]
     kw_en_items = collect_section(kw_en_sources, 5, 3)
     if kw_en_items:
-        en_indices = [i for i, (_, _, lang) in enumerate(kw_en_items) if lang == "en"]
+        en_indices = [i for i, (_, _, lang, _) in enumerate(kw_en_items) if lang == "en"]
         en_titles = [kw_en_items[i][1] for i in en_indices]
         translated = translate_titles(en_titles)
         kw_en_items = list(kw_en_items)
         for idx, new_title in zip(en_indices, translated):
-            name, _, lang = kw_en_items[idx]
-            kw_en_items[idx] = (name, new_title, lang)
+            name, _, lang, dt = kw_en_items[idx]
+            kw_en_items[idx] = (name, new_title, lang, dt)
 
         lines = ["\n🇰🇼 *الكويت — صحافة إنجليزية*"]
-        for i, (src, title, lang) in enumerate(kw_en_items[:3], 1):
-            lines.append(f"{i}. {title} _{src}_")
+        for i, (src, title, lang, dt) in enumerate(kw_en_items[:3], 1):
+            lines.append(f"{i}. {title} _({_date_label(dt, src)})_")
         sections.append("\n".join(lines))
 
     categories = [
@@ -236,24 +291,25 @@ def get_news():
         ("economy", "💰 *اقتصاد*",            2),
         ("tech",    "💻 *تقنية*",             2),
         ("ai",      "🤖 *الذكاء الاصطناعي*",  5),
+        ("claude",  "✨ *جديد كلود*",         3),
     ]
     for cat, label, count in categories:
         cat_sources = [s for s in NEWS_SOURCES if s["cat"] == cat]
         items = collect_section(cat_sources, max(3, count), count)
 
-        en_indices = [i for i, (_, _, lang) in enumerate(items) if lang == "en"]
+        en_indices = [i for i, (_, _, lang, _) in enumerate(items) if lang == "en"]
         if en_indices:
             en_titles = [items[i][1] for i in en_indices]
             translated = translate_titles(en_titles)
             items = list(items)
             for idx, new_title in zip(en_indices, translated):
-                name, _, lang = items[idx]
-                items[idx] = (name, new_title, lang)
+                name, _, lang, dt = items[idx]
+                items[idx] = (name, new_title, lang, dt)
 
         if items:
             lines = [f"\n{label}"]
-            for i, (src, title, lang) in enumerate(items[:count], 1):
-                lines.append(f"{i}. {title} _{src}_")
+            for i, (src, title, lang, dt) in enumerate(items[:count], 1):
+                lines.append(f"{i}. {title} _({_date_label(dt, src)})_")
             sections.append("\n".join(lines))
 
     return "📰 *أبرز الأخبار*\n" + "\n".join(sections)

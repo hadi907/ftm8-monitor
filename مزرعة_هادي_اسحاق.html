@@ -2995,7 +2995,15 @@ function rSales(){
     if(dfrom&&(p.date||'')<dfrom)return false;
     if(dto&&(p.date||'')>dto)return false;
     return true;
-  }).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  }).sort(function(a,b){
+    // 1) التاريخ من الأحدث للأقدم
+    var d=(b.date||'').localeCompare(a.date||'');
+    if(d!==0)return d;
+    // 2) داخل نفس اليوم: رقم الفاتورة من الأكبر للأصغر (أصناف الفاتورة تبقى متجاورة)
+    var na=parseInt(String(a.invNum||'').replace(/[^0-9]/g,''))||-1;
+    var nb=parseInt(String(b.invNum||'').replace(/[^0-9]/g,''))||-1;
+    return nb-na;
+  });
 
   // شارة عدد الفلاتر النشطة
   var activeFilters=[s,mo,dfrom,dto,custF,descF,typeF||sfFilter].filter(Boolean).length;

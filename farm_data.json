@@ -10022,7 +10022,8 @@
       "invRef": "",
       "month": "ديسمبر 2026",
       "notes": "سلعة: 170.000",
-      "cashId": "mxvpupq7al8"
+      "cashId": "mxvpupq7al8",
+      "maClass": "نقدا"
     },
     {
       "id": "mxvpu31x0mx",
@@ -10040,7 +10041,8 @@
       "invRef": "",
       "month": "ديسمبر 2026",
       "notes": "سلعة: 2.000",
-      "cashId": "mxvpukwx0x6"
+      "cashId": "mxvpukwx0x6",
+      "maClass": "نقدا"
     },
     {
       "id": "mxx5rzrupvi",
@@ -10060,7 +10062,8 @@
       "notes": "سلعة: 500.000",
       "cashId": "mxx5rzruof8",
       "posId": "mxvu1rudnvc18",
-      "posBatch": "pl1797850513223"
+      "posBatch": "pl1797850513223",
+      "maClass": "نقدا"
     },
     {
       "id": "mxx5s0jqhji",
@@ -10080,7 +10083,8 @@
       "notes": "سلعة: 23.000",
       "cashId": "mxx5s0jqcf5",
       "posId": "mxw1k2wm2argm",
-      "posBatch": "pl1797850513223"
+      "posBatch": "pl1797850513223",
+      "maClass": "نقدا"
     },
     {
       "id": "mxx5s1bfbzm",
@@ -10100,7 +10104,8 @@
       "notes": "سلعة: 30.500",
       "cashId": "mxx5s1bf9co",
       "posId": "mxw1wnrbpm4fi",
-      "posBatch": "pl1797850513223"
+      "posBatch": "pl1797850513223",
+      "maClass": "نقدا"
     }
   ],
   "CASH": [
@@ -16917,5 +16922,5 @@
   },
   "date": "2026-12-21T10:55:21.164Z",
   "v": 4,
-  "ts": "2026-12-21T12:39:39.388Z"
+  "ts": "2026-12-21T19:58:01.817Z"
 }

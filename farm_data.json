@@ -10488,6 +10488,48 @@
       "img": null,
       "posId": "my1p2un33wvv9",
       "posBatch": "pl1798385990137"
+    },
+    {
+      "id": "my60ttz9d5h",
+      "date": "2026-12-27",
+      "type": "أخرى",
+      "desc": "كاشير — رول بلاستيك + مقص — Nazmol",
+      "amount": 3.75,
+      "paid": 3.75,
+      "remaining": 0,
+      "status": "مدفوع",
+      "source": "نقدا",
+      "paidBy": "",
+      "payment": "نقد",
+      "vendor": "",
+      "invRef": "",
+      "month": "",
+      "notes": "سلعة: 3.750",
+      "cashId": "my60ttz9vld",
+      "img": null,
+      "posId": "my5xmqgevy66y",
+      "posBatch": "pl1798386398468"
+    },
+    {
+      "id": "my60tu3xcys",
+      "date": "2026-12-27",
+      "type": "أخرى",
+      "desc": "كاشير — مجنونه اصفر عدد١٠ — Nazmol",
+      "amount": 10,
+      "paid": 10,
+      "remaining": 0,
+      "status": "مدفوع",
+      "source": "نقدا",
+      "paidBy": "",
+      "payment": "نقد",
+      "vendor": "",
+      "invRef": "",
+      "month": "",
+      "notes": "سلعة: 10.000",
+      "cashId": "my60tu3xpnx",
+      "img": null,
+      "posId": "my5xn2cielq3n",
+      "posBatch": "pl1798386398468"
     }
   ],
   "CASH": [
@@ -17114,6 +17156,34 @@
       "notes": "مبيعة (كاشير): كورديلين حمراء - سيقان طويلة (3 سيقان) - نقدا",
       "autoFrom": "sale",
       "posBatch": "pl1798386246987"
+    },
+    {
+      "id": "my60ttz9vld",
+      "date": "2026-12-27",
+      "type": "صادر",
+      "amount": 3.75,
+      "paid": 3.75,
+      "remaining": 0,
+      "payment": "نقد",
+      "ref": "—",
+      "month": "ديسمبر ٢٠٢٦",
+      "notes": "مصروف: أخرى - كاشير — رول بلاستيك + مقص — Nazmol",
+      "autoFrom": "expense",
+      "posBatch": "pl1798386398468"
+    },
+    {
+      "id": "my60tu3xpnx",
+      "date": "2026-12-27",
+      "type": "صادر",
+      "amount": 10,
+      "paid": 10,
+      "remaining": 0,
+      "payment": "نقد",
+      "ref": "—",
+      "month": "ديسمبر ٢٠٢٦",
+      "notes": "مصروف: أخرى - كاشير — مجنونه اصفر عدد١٠ — Nazmol",
+      "autoFrom": "expense",
+      "posBatch": "pl1798386398468"
     }
   ],
   "CUST": [],
@@ -17427,5 +17497,5 @@
     "ftm8Sync": true,
     "cloudBinId": "https://api.jsonbin.io/v3/b/6a0c5f4b6877513b27993aed"
   },
-  "date": "2026-12-27T15:44:11.977Z"
+  "date": "2026-12-27T15:46:41.103Z"
 }

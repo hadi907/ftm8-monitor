@@ -7516,6 +7516,52 @@
       "posId": "hp80SuVXos0uEPw0GyU0",
       "posNo": 330,
       "posBatch": "pl1798385990137"
+    },
+    {
+      "id": "my60ql3fmvg",
+      "invNum": "INV-331",
+      "date": "2026-12-26",
+      "client": "نقدا",
+      "client2": "",
+      "posCli": 1,
+      "invItemId": "mxgirz8pdm6",
+      "product": "متنوع",
+      "category": "",
+      "qty": 1,
+      "price": 45,
+      "discount": 0,
+      "total": 45,
+      "location": "محل",
+      "payment": "نقد",
+      "cashId": "my60ql3fxgo",
+      "img": null,
+      "notes": "من الكاشير #331 — البائع: Nazmol",
+      "posId": "4WFh0ZZnfV3Cv4L6q73L",
+      "posNo": 331,
+      "posBatch": "pl1798386246987"
+    },
+    {
+      "id": "my60ql88884",
+      "invNum": "INV-332",
+      "date": "2026-12-27",
+      "client": "نقدا",
+      "client2": "",
+      "posCli": 1,
+      "invItemId": "mx8nyhz7wbu",
+      "product": "كورديلين حمراء - سيقان طويلة (3 سيقان)",
+      "category": "",
+      "qty": 3,
+      "price": 5,
+      "discount": 0,
+      "total": 15,
+      "location": "محل",
+      "payment": "نقد",
+      "cashId": "my60ql88zso",
+      "img": null,
+      "notes": "من الكاشير #332 — البائع: Nazmol",
+      "posId": "EMKnPPVdI2exckrbRM9C",
+      "posNo": 332,
+      "posBatch": "pl1798386246987"
     }
   ],
   "EXP": [
@@ -17040,6 +17086,34 @@
       "notes": "مصروف: أخرى - كاشير — لسان العصفور — Nazmol",
       "autoFrom": "expense",
       "posBatch": "pl1798385990137"
+    },
+    {
+      "id": "my60ql3fxgo",
+      "date": "2026-12-26",
+      "type": "وارد",
+      "amount": 45,
+      "paid": 45,
+      "remaining": 0,
+      "payment": "نقد",
+      "ref": "INV-331",
+      "month": "ديسمبر ٢٠٢٦",
+      "notes": "مبيعة (كاشير): متنوع - نقدا",
+      "autoFrom": "sale",
+      "posBatch": "pl1798386246987"
+    },
+    {
+      "id": "my60ql88zso",
+      "date": "2026-12-27",
+      "type": "وارد",
+      "amount": 15,
+      "paid": 15,
+      "remaining": 0,
+      "payment": "نقد",
+      "ref": "INV-332",
+      "month": "ديسمبر ٢٠٢٦",
+      "notes": "مبيعة (كاشير): كورديلين حمراء - سيقان طويلة (3 سيقان) - نقدا",
+      "autoFrom": "sale",
+      "posBatch": "pl1798386246987"
     }
   ],
   "CUST": [],
@@ -17353,5 +17427,5 @@
     "ftm8Sync": true,
     "cloudBinId": "https://api.jsonbin.io/v3/b/6a0c5f4b6877513b27993aed"
   },
-  "date": "2026-12-27T15:39:52.854Z"
+  "date": "2026-12-27T15:44:11.977Z"
 }

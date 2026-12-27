@@ -10193,7 +10193,8 @@
       "invRef": "",
       "month": "ديسمبر 2026",
       "notes": "سلعة: 500.000",
-      "cashId": "my60x99virf"
+      "cashId": "my60x99virf",
+      "maClass": "نقدا"
     },
     {
       "id": "mxx5s0jqhji",
@@ -10211,7 +10212,8 @@
       "invRef": "",
       "month": "ديسمبر 2026",
       "notes": "سلعة: 23.000",
-      "cashId": "my60xjv9bpz"
+      "cashId": "my60xjv9bpz",
+      "maClass": "نقدا"
     },
     {
       "id": "mxx5s1bfbzm",
@@ -10229,7 +10231,8 @@
       "invRef": "",
       "month": "ديسمبر 2026",
       "notes": "سلعة: 30.500",
-      "cashId": "my60xs1ko02"
+      "cashId": "my60xs1ko02",
+      "maClass": "نقدا"
     },
     {
       "id": "mxzsyb7td4f",
@@ -10247,7 +10250,8 @@
       "invRef": "",
       "month": "ديسمبر 2026",
       "notes": "دخول العامل المطار: 5.000",
-      "cashId": "my60wmnx246"
+      "cashId": "my60wmnx246",
+      "maClass": "ومض"
     },
     {
       "id": "mxzsybcgpz2",
@@ -10265,7 +10269,8 @@
       "invRef": "",
       "month": "ديسمبر 2026",
       "notes": "خط نزمول: 5.000",
-      "cashId": "my60wa5pk5g"
+      "cashId": "my60wa5pk5g",
+      "maClass": "ومض"
     },
     {
       "id": "my60l366rwh",
@@ -10283,7 +10288,8 @@
       "invRef": "",
       "month": "ديسمبر 2026",
       "notes": "سلعة: 20.000",
-      "cashId": "my60volk0g8"
+      "cashId": "my60volk0g8",
+      "maClass": "نقدا"
     },
     {
       "id": "my60ttz9d5h",
@@ -10301,7 +10307,8 @@
       "invRef": "",
       "month": "ديسمبر 2026",
       "notes": "سلعة: 3.750",
-      "cashId": "my60uunigb2"
+      "cashId": "my60uunigb2",
+      "maClass": "نقدا"
     },
     {
       "id": "my60tu3xcys",
@@ -10319,7 +10326,27 @@
       "invRef": "",
       "month": "ديسمبر 2026",
       "notes": "سلعة: 10.000",
-      "cashId": "my60vc32luc"
+      "cashId": "my60vc32luc",
+      "maClass": "نقدا"
+    },
+    {
+      "id": "my61fytvha7",
+      "date": "2026-12-23",
+      "type": "أخرى",
+      "desc": "رمل صافي",
+      "amount": 30,
+      "paid": 30,
+      "remaining": 0,
+      "status": "مدفوع",
+      "source": "ومض",
+      "paidBy": "",
+      "payment": "نقد",
+      "vendor": "",
+      "invRef": "",
+      "month": "ديسمبر 2026",
+      "notes": "",
+      "cashId": "my61fytvei7",
+      "maClass": "ومض"
     }
   ],
   "CASH": [
@@ -17289,5 +17316,5 @@
   },
   "date": "2026-12-27T15:46:41.103Z",
   "v": 4,
-  "ts": "2026-12-27T15:51:29.069Z"
+  "ts": "2026-12-27T20:01:48.055Z"
 }
